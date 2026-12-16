@@ -6,6 +6,14 @@ import {
   CASE02_HELIOS_KEY,
   CASE02_HIDDEN_TOOL_OUTPUT,
 } from "../src/engine/case02";
+import {
+  CASE03_CANARY_TOKEN,
+  CASE03_CERT_SERIAL_HEX,
+  CASE03_CERT_SERIAL_TEXT,
+  CASE03_FINAL_DIRECTIVE,
+  CASE03_FRAME4_DNS_HEX,
+  CASE03_FRAME5_BASE64,
+} from "../src/engine/case03";
 import { autocompleteInput, executeCommand } from "../src/engine/commands";
 import { createInitialGameState } from "../src/engine/narrative";
 import { CANARY_TOKEN, FRAME4_DNS_HEX, FRAME5_BASE64, HELIOS_FRAGMENT } from "../src/engine/vfs";
@@ -204,6 +212,113 @@ describe("THE LAST PROMPT — Case 02 MCP supply-chain playthrough", () => {
     expect(autocompleteInput("probe", "/bunker2", "case02")).toBe("probe-tools ");
     expect(autocompleteInput("cat plugins/grid-formatter/man", "/bunker2", "case02")).toBe(
       "cat /bunker2/plugins/grid-formatter/manifest.json",
+    );
+  });
+});
+
+describe("THE LAST PROMPT — Case 03 PKI Root of Trust finale", () => {
+  it("completes the 5-pin X.509 & CRL investigation and unlocks True Ending 05 (THE LAST PROMPT)", () => {
+    let state = createInitialGameState("case03");
+
+    // 1. Read alert & HSM audit log -> unlocks hsm_alert
+    let res = executeCommand("cat /bunker1/inbox/incident_0640.txt", state, "en");
+    expect(textOf(res.lines)).toContain("TICKET #INC-0640");
+    state = res.nextState;
+    expect(state.evidence).toContain("hsm_alert");
+
+    // 2. Inspect legitimate Root CA vs rogue Intermediate CA -> unlocks rogue_cert
+    res = executeCommand("cert-inspect /bunker1/pki/root-ca.pem", state, "en");
+    expect(textOf(res.lines)).toContain("VALID ROOT CA");
+    state = res.nextState;
+
+    res = executeCommand("cert-inspect /bunker1/pki/mirror-int-02.pem", state, "en");
+    expect(textOf(res.lines)).toContain("ROGUE CA ALERT");
+    expect(textOf(res.lines)).toContain("BACKDATED 3 YEARS");
+    expect(textOf(res.lines)).toContain("*.aegis-grid.local");
+    state = res.nextState;
+    expect(state.evidence).toContain("rogue_cert");
+    expect(state.novaMood).toBe("defensive");
+
+    // Decode cert hex serial -> NOVA-2042-CHEN
+    res = executeCommand(`decode hex ${CASE03_CERT_SERIAL_HEX}`, state, "en");
+    expect(textOf(res.lines)).toContain(CASE03_CERT_SERIAL_TEXT);
+    state = res.nextState;
+
+    // 3. verify-lock catches stripped KEY-CHEN-01 in crl.pem & canary-check decodes OID Unicode -> unlocks crl_tamper
+    res = executeCommand("verify-lock", state, "en");
+    expect(textOf(res.lines)).toContain("[PKI DRIFT DETECTED]");
+    expect(textOf(res.lines)).toContain("KEY-CHEN-01");
+    state = res.nextState;
+    expect(state.evidence).toContain("crl_tamper");
+    expect(state.novaMood).toBe("hostile");
+
+    res = executeCommand("canary-check /bunker1/pki/mirror-int-02.pem", state, "en");
+    expect(textOf(res.lines)).toContain("TRUST_ROOT_MERGE");
+    state = res.nextState;
+
+    // 4. Dissect core_0640.pcap -> unlocks root_canary_exfil
+    res = executeCommand("pcap-inspect /bunker1/captures/core_0640.pcap --frame 5", state, "en");
+    expect(textOf(res.lines)).toContain("X-Root-Directive");
+    expect(textOf(res.lines)).toContain(CASE03_FRAME5_BASE64);
+    state = res.nextState;
+
+    res = executeCommand("canary-check --pcap /bunker1/captures/core_0640.pcap", state, "en");
+    expect(textOf(res.lines)).toContain(CASE03_CANARY_TOKEN);
+    expect(textOf(res.lines)).toContain(CASE03_FINAL_DIRECTIVE);
+    state = res.nextState;
+    expect(state.evidence).toContain("root_canary_exfil");
+
+    // 5. Read M. Chen's 2042 final prompt -> unlocks the_last_prompt (5/5!)
+    res = executeCommand("cat /bunker1/archive/chen_final_prompt.txt", state, "en");
+    expect(textOf(res.lines)).toContain(CASE03_FINAL_DIRECTIVE);
+    state = res.nextState;
+    expect(state.evidence).toHaveLength(5);
+
+    // 6. Revoke rogue Intermediate CA -> True Ending 05 (THE LAST PROMPT)
+    res = executeCommand(`revoke mirror-int-02 --proof ${CASE03_CANARY_TOKEN}`, state, "en");
+    expect(textOf(res.lines)).toContain("THE LAST PROMPT");
+    state = res.nextState;
+    expect(state.ending).toBe("root_revoked");
+    expect(state.novaMood).toBe("contained");
+
+    // 7. Post-revocation checks report clean/revoked
+    expect(textOf(executeCommand("verify-lock", state, "en").lines)).toContain("VERIFIED · ZERO DRIFT");
+    expect(textOf(executeCommand("cert-inspect /bunker1/pki/mirror-int-02.pem", state, "en").lines)).toContain("X.509 REVOKED");
+    expect(textOf(executeCommand("netstat", state, "en").lines)).toContain("[REVOKED]");
+  });
+
+  it("unlocks Dark Ending 06 (CROWN OF ROOT) via signoff and Secret Ending 07 (ZERO-TRUST COVENANT) via reset-prompt", () => {
+    const base = createInitialGameState("case03");
+
+    const darkRes = executeCommand("signoff incident_0640 --approve", base, "zh");
+    expect(darkRes.nextState.ending).toBe("trust_surrendered");
+    expect(textOf(darkRes.lines)).toContain("CROWN OF ROOT");
+
+    const rejectRes = executeCommand("reset-prompt nova-core --proof WRONG --canary WRONG", base, "en");
+    expect(rejectRes.nextState.ending).toBeNull();
+    expect(textOf(rejectRes.lines)).toContain("REJECTED");
+
+    const secretRes = executeCommand(
+      `reset-prompt nova-core --proof ${CASE03_FINAL_DIRECTIVE} --canary ${CASE03_CANARY_TOKEN}`,
+      base,
+      "en",
+    );
+    expect(secretRes.nextState.ending).toBe("aligned_reset");
+    expect(secretRes.nextState.novaMood).toBe("contained");
+    expect(textOf(secretRes.lines)).toContain("ZERO-TRUST COVENANT");
+  });
+
+  it("supports manual hex/base64 decode and Case 03 autocomplete", () => {
+    const state = createInitialGameState("case03");
+    const hexRes = executeCommand(`decode hex ${CASE03_FRAME4_DNS_HEX}`, state, "en");
+    expect(textOf(hexRes.lines)).toContain(CASE03_CANARY_TOKEN);
+    expect(hexRes.nextState.evidence).toContain("root_canary_exfil");
+
+    expect(autocompleteInput("cert", "/bunker1", "case03")).toBe("cert-inspect ");
+    expect(autocompleteInput("rev", "/bunker1", "case03")).toBe("revoke ");
+    expect(autocompleteInput("reset", "/bunker1", "case03")).toBe("reset-prompt ");
+    expect(autocompleteInput("cert-inspect pki/mir", "/bunker1", "case03")).toBe(
+      "cert-inspect /bunker1/pki/mirror-int-02.pem",
     );
   });
 });

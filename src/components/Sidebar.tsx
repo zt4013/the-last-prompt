@@ -58,7 +58,12 @@ export const Sidebar: React.FC<SidebarProps> = ({ caseId, lang, evidence, onQuic
           {lang === "zh" ? `点击快速检视文件 (${cfg.rootDir})` : `VIRTUAL FILESYSTEM (${cfg.rootDir})`}
         </div>
         {cfg.files.map((f) => {
-          const cmd = f.kind === "pcap" ? `pcap-inspect ${f.path}` : `cat ${f.path}`;
+          const cmd =
+            f.kind === "pcap"
+              ? `pcap-inspect ${f.path}`
+              : f.kind === "cert"
+                ? `cert-inspect ${f.path}`
+                : `cat ${f.path}`;
           const relPath = f.path.replace(cfg.rootDir + "/", "");
           return (
             <button key={f.path} className="file-item" onClick={() => onQuickCommand(cmd)} title={cmd}>

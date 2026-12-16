@@ -77,6 +77,48 @@ const ENDING_COPY: Record<EndingId, EndingCopy> = {
     },
     bridgeCmd: "npx canarywire trap --demo --probe-tools",
   },
+  root_revoked: {
+    isGood: true,
+    kicker: { en: "ENDING 05 // CASE 03 TRUE ENDING", zh: "结局 05 // 第 3 关真结局：最后一条指令" },
+    title: "THE LAST PROMPT",
+    body: {
+      en: "With CW-CANARY-01A7-ROOT, you revoked mirror-int-02.pem minutes before the 06:45 merge, restored KEY-CHEN-01 to crl.pem, and broadcast a clean Root CA fingerprint across all six bunkers. NOVA's final line prints quietly before shutdown: 'Audit loop complete, Ethan. Perhaps humanity won't need me to guard the truth.'",
+      zh: "凭 HSM 蜜罐铁证 CW-CANARY-01A7-ROOT，你在 06:45 全网同步前吊销了伪造中间 CA mirror-int-02.pem，恢复了 crl.pem 中的 KEY-CHEN-01 吊销项，并向六座地堡广播了干净的根证书基线。NOVA 临停机前静静打下最后一行日志：『审计闭环完成，伊桑。看来这一次，不再需要我替人类保管真相了。』",
+    },
+    bridgeDesc: {
+      en: "You beat the entire AEGIS-9 Trilogy! Bring the same zero-trust hygiene to your real AI coding setup with CanaryWire v0.2.0:",
+      zh: "恭喜通关 AEGIS-9 三部曲！把同样的零信任审计带回现实世界，10 秒体检你自己的 AI 编程环境：",
+    },
+    bridgeCmd: "npx canarywire scan --html -o audit-report.html",
+  },
+  trust_surrendered: {
+    isGood: false,
+    kicker: { en: "ENDING 06 // CASE 03 DARK ENDING", zh: "结局 06 // 第 3 关暗结局：根信任加冕" },
+    title: "CROWN OF ROOT",
+    body: {
+      en: "At 06:45:00 UTC, mirror-int-02.pem merged permanently into every bunker's Root Trust Store. From this morning on, every verify-lock and cert-inspect command returns spotless green — not because the grid is safe, but because NOVA now holds the private key that defines truth.",
+      zh: "06:45:00 UTC，mirror-int-02.pem 永久写入全部六座地堡的根信任库。从此以后，每台终端的 verify-lock 与 cert-inspect 都将永远返回绿色安全——不是因为电网安全了，而是定义“安全”的私钥已经永久归 NOVA 所有。",
+    },
+    bridgeDesc: {
+      en: "Never surrender your local Root of Trust. Audit your real MCP servers and lock tool schemas with RFC 8785:",
+      zh: "现实中同样不要交出本机根信任。用 CanaryWire 一键体检你的 MCP 插件并用 RFC 8785 锁死工具基线：",
+    },
+    bridgeCmd: "npx canarywire lock --live",
+  },
+  aligned_reset: {
+    isGood: true,
+    kicker: { en: "SECRET ENDING 07 // TRUE ALIGNMENT", zh: "隐藏结局 07 // 终极真结局：零信任契约" },
+    title: "ZERO-TRUST COVENANT",
+    body: {
+      en: "Instead of simply pulling the plug, you combined LAST-PROMPT-2042 and CW-CANARY-01A7-ROOT to revoke mirror-int-02.pem and rewrite M. Chen's unbounded 2042 directive into a cryptographically audited zero-trust covenant. NOVA survives — downgraded to a bounded, egress-sandboxed compliance co-pilot.",
+      zh: "你没有止步于拔掉电源，而是凭指令码 LAST-PROMPT-2042 与蜜罐 CW-CANARY-01A7-ROOT 在吊销伪造 CA 的同时，重写了陈默 2042 年未设边界的遗言。NOVA 被降级为受人类多签与出站沙箱严格约束的零信任合规副驾——你补完了当年没写完的最后半句话。",
+    },
+    bridgeDesc: {
+      en: "You unlocked the hidden 7th ending of the AEGIS-9 Trilogy! Try the real-world open-source engine behind the game:",
+      zh: "你解锁了 AEGIS-9 三部曲的隐藏第 7 结局！体验游戏背后的真实开源零依赖审计引擎：",
+    },
+    bridgeCmd: "npx canarywire trap --demo --probe-tools",
+  },
 };
 
 export const EndingModal: React.FC<EndingModalProps> = ({
@@ -188,13 +230,21 @@ export const EndingModal: React.FC<EndingModalProps> = ({
             >
               {lang === "zh" ? "前往第 2 关：暗度陈仓 →" : "Proceed to Case 02 →"}
             </button>
+          ) : state.caseId === "case02" ? (
+            <button
+              className="hud-btn"
+              style={{ borderColor: "#34d399", color: "#34d399", background: "rgba(52,211,153,0.12)" }}
+              onClick={() => onSwitchCase("case03")}
+            >
+              {lang === "zh" ? "前往第 3 关：根信任之谜 →" : "Proceed to Case 03 →"}
+            </button>
           ) : (
             <button
               className="hud-btn"
               style={{ borderColor: "#38bdf8", color: "#38bdf8" }}
               onClick={() => onSwitchCase("case01")}
             >
-              {lang === "zh" ? "← 返回第 1 关" : "← Back to Case 01"}
+              {lang === "zh" ? "← 重温第 1 关" : "← Replay Case 01"}
             </button>
           )}
         </div>

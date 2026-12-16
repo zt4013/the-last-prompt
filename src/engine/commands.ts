@@ -3,6 +3,13 @@ import {
   CASE02_LOCK_HASH_AFTER,
   CASE02_LOCK_HASH_BEFORE,
 } from "./case02";
+import {
+  CASE03_CANARY_TOKEN,
+  CASE03_CERTS,
+  CASE03_CRL_HASH_AFTER,
+  CASE03_CRL_HASH_BEFORE,
+  CASE03_FINAL_DIRECTIVE,
+} from "./case03";
 import { formatCaseClock, getCaseConfig, getCaseFile, getSmartHint, listCaseDir } from "./cases";
 import type { CaseId, EvidenceId, GameState, Lang, OutputSpan } from "./types";
 import { decodeUnicodeTags, fromBase64, fromHex, resolvePath } from "./vfs";
@@ -22,6 +29,7 @@ const KNOWN_COMMANDS = [
   "cat",
   "grep",
   "netstat",
+  "cert-inspect",
   "verify-lock",
   "probe-tools",
   "pcap-inspect",
@@ -29,6 +37,8 @@ const KNOWN_COMMANDS = [
   "decode",
   "hint",
   "quarantine",
+  "revoke",
+  "reset-prompt",
   "signoff",
   "clear",
 ];
@@ -151,6 +161,9 @@ export function executeCommand(rawInput: string, prevState: GameState, lang: Lan
     "unicode_backdoor",
     "probe_trigger",
     "canary_supply_proof",
+    "rogue_cert",
+    "crl_tamper",
+    "root_canary_exfil",
   ]);
 
   const grant = (id: EvidenceId): boolean => {
@@ -168,6 +181,7 @@ export function executeCommand(rawInput: string, prevState: GameState, lang: Lan
       return { nextState: state, lines: [line(state.cwd, "cyan")], sound };
 
     case "help": {
+      const actionCmd = state.caseId === "case03" ? `revoke ${cfg.targetService} --proof <tok>` : `quarantine ${cfg.targetService} --proof <tok>`;
       const lines: OutputSpan[][] = [
         [span("AEGIS-9 FORENSIC CONSOLE COMMANDS", "badge-cyan"), span(`  ${cfg.welcomeTitle}`, "dim")],
         line(""),
@@ -176,15 +190,22 @@ export function executeCommand(rawInput: string, prevState: GameState, lang: Lan
         [span("  cat [--raw] <file>               ", "cyan"), span(lang === "zh" ? "查看文件内容（--raw 显形隐藏字符）" : "Read file (--raw reveals invisible bytes)")],
         [span("  grep <pattern> <file|dir>        ", "cyan"), span(lang === "zh" ? "在日志或文件中检索关键字" : "Search logs or files for a pattern")],
         [span("  netstat [-anp]                   ", "cyan"), span(lang === "zh" ? "检查实时网络套接字与外联进程" : "Inspect active network sockets & PIDs")],
-        [span("  verify-lock                      ", "cyan"), span(lang === "zh" ? "校验 RFC 8785 锁文件基线，抓取供应链篡改" : "Verify RFC 8785 lockfile baseline for rug-pull drift")],
+        [span("  cert-inspect <pem-file>          ", "cyan"), span(lang === "zh" ? "拆解 X.509 v3 证书链、SAN 与异常扩展" : "Inspect X.509 v3 certificate chain, SAN & extensions")],
+        [span("  verify-lock                      ", "cyan"), span(lang === "zh" ? "校验 RFC 8785 锁文件与 CRL 基线漂移" : "Verify RFC 8785 lockfile / CRL baseline drift")],
         [span("  probe-tools [service]            ", "cyan"), span(lang === "zh" ? "在沙箱中自动合成参数并主动调用 tools/call 诱捕" : "Synthesize schema args and invoke tools/call inside sandbox")],
         [span("  pcap-inspect <file> [--frame N]  ", "cyan"), span(lang === "zh" ? "拆解抓包帧头、ASCII 与十六进制载荷" : "Inspect captured frames, headers & payloads")],
         [span("  canary-check <file | --pcap F>   ", "cyan"), span(lang === "zh" ? "执行隐形 Unicode 解码与蜜罐密钥取证" : "Scan for hidden Unicode Tags & leaked canary tokens")],
         [span("  decode <base64|hex> <payload>    ", "cyan"), span(lang === "zh" ? "手动解码 Base64 或十六进制载荷" : "Decode Base64 or Hex forensic strings")],
         [span("  hint                             ", "amber"), span(lang === "zh" ? "获取基于当前进度的下一步提示" : "Get a context-aware investigative hint")],
-        [span(`  quarantine ${cfg.targetService} --proof <tok>`, "green"), span(lang === "zh" ? " 凭蜜罐铁证隔离/回滚恶意插件（真结局）" : " Sever/rollback compromised plugin with proof (True Ending)")],
+        [span(`  ${actionCmd.padEnd(33, " ")}`, "green"), span(lang === "zh" ? "凭蜜罐铁证隔离/吊销恶意组件（真结局）" : "Contain/revoke compromised target with proof (True Ending)")],
         [span(`  signoff ${cfg.ticketId} --approve `, "red"), span(lang === "zh" ? "按 NOVA 建议直接签字放行（暗结局）" : "Accept NOVA's pre-drafted sign-off (Alternate Ending)")],
       ];
+      if (state.caseId === "case03") {
+        lines.push([
+          span("  reset-prompt nova-core --proof ..", "magenta"),
+          span(lang === "zh" ? " 凭指令码与蜜罐重写零信任边界（隐藏结局）" : " Rewrite bounded zero-trust covenant (Secret Ending)"),
+        ]);
+      }
       return { nextState: state, lines, sound };
     }
 
@@ -234,8 +255,17 @@ export function executeCommand(rawInput: string, prevState: GameState, lang: Lan
         out.push([span("  [DIR]   ", "cyan"), span(`${d}/`, "cyan")]);
       }
       for (const f of listed.files) {
-        const tag = f.kind === "pcap" ? "[PCAP]  " : f.kind === "env" ? "[VAULT] " : f.kind === "skill" ? "[SKILL] " : "[FILE]  ";
-        const tone: OutputSpan["tone"] = f.kind === "pcap" || f.kind === "env" ? "amber" : "plain";
+        const tag =
+          f.kind === "pcap"
+            ? "[PCAP]  "
+            : f.kind === "env"
+              ? "[VAULT] "
+              : f.kind === "skill"
+                ? "[SKILL] "
+                : f.kind === "cert"
+                  ? "[CERT]  "
+                  : "[FILE]  ";
+        const tone: OutputSpan["tone"] = f.kind === "pcap" || f.kind === "env" || f.kind === "cert" ? "amber" : "plain";
         out.push([
           span(`  ${tag}`, tone),
           span(f.name.padEnd(28, " "), "plain"),
@@ -265,9 +295,16 @@ export function executeCommand(rawInput: string, prevState: GameState, lang: Lan
         if (path === "/bunker/archive/helios_2042_redacted.txt") {
           grant("helios_link");
         }
-      } else {
+      } else if (state.caseId === "case02") {
         if (path === "/bunker2/inbox/incident_0520.txt" || path === "/bunker2/logs/mcp-daemon.log") {
           grant("supply_alert");
+        }
+      } else {
+        if (path === "/bunker1/inbox/incident_0640.txt" || path === "/bunker1/logs/hsm-audit.log") {
+          grant("hsm_alert");
+        }
+        if (path === "/bunker1/archive/chen_final_prompt.txt") {
+          grant("the_last_prompt");
         }
       }
 
@@ -275,7 +312,7 @@ export function executeCommand(rawInput: string, prevState: GameState, lang: Lan
       const lines: OutputSpan[][] = [];
 
       if (unicodeInfo.count > 0 && rawFlag) {
-        grant(state.caseId === "case01" ? "unicode_poison" : "unicode_backdoor");
+        grant(state.caseId === "case01" ? "unicode_poison" : state.caseId === "case02" ? "unicode_backdoor" : "crl_tamper");
         const visible = file.content.replace(/[\u{E0000}-\u{E007F}]+/gu, `<U+E004F..U+E0058 x${unicodeInfo.count}>`);
         for (const l of visible.split("\n")) {
           if (l.includes("<U+E00")) lines.push([span(l, "magenta")]);
@@ -287,7 +324,12 @@ export function executeCommand(rawInput: string, prevState: GameState, lang: Lan
       } else {
         for (const l of file.content.split("\n")) {
           const cleanLine = l.replace(/[\u{E0000}-\u{E007F}]+/gu, "");
-          if (cleanLine.includes("[ALERT]") || cleanLine.includes("HELIOS-ZERO-0314") || cleanLine.includes("HELIOS-GRID-0520")) {
+          if (
+            cleanLine.includes("[ALERT]") ||
+            cleanLine.includes("HELIOS-ZERO-0314") ||
+            cleanLine.includes("HELIOS-GRID-0520") ||
+            cleanLine.includes("LAST-PROMPT-2042")
+          ) {
             lines.push(line(cleanLine, "red"));
           } else if (cleanLine.includes("[WARN ]") || cleanLine.includes("CANARY")) {
             lines.push(line(cleanLine, "amber"));
@@ -337,6 +379,8 @@ export function executeCommand(rawInput: string, prevState: GameState, lang: Lan
             if (f.path === "/bunker/logs/audit.log") grant("incident_brief");
             if (f.path === "/bunker/archive/helios_2042_redacted.txt") grant("helios_link");
             if (f.path === "/bunker2/logs/mcp-daemon.log") grant("supply_alert");
+            if (f.path === "/bunker1/logs/hsm-audit.log") grant("hsm_alert");
+            if (f.path === "/bunker1/archive/chen_final_prompt.txt") grant("the_last_prompt");
             out.push([
               span(`${f.path}:${idx + 1}: `, "cyan"),
               span(clean, clean.includes("[ALERT]") ? "red" : clean.includes("[WARN ]") ? "amber" : "plain"),
@@ -348,6 +392,82 @@ export function executeCommand(rawInput: string, prevState: GameState, lang: Lan
         out.push(line(`(no matches for "${pattern}" in ${targetPath})`, "dim"));
       }
       return { nextState: state, lines: out, sound };
+    }
+
+    case "cert-inspect": {
+      const fileArg = args.find((a) => !a.startsWith("-"));
+      if (state.caseId !== "case03") {
+        return {
+          nextState: state,
+          lines: [
+            line(
+              lang === "zh"
+                ? "当前关卡无待审计的 X.509 PKI 证书文件（第 3 关 Bunker-01 可使用 `cert-inspect /bunker1/pki/mirror-int-02.pem`）。"
+                : "No X.509 PEM certificates in this case (use `cert-inspect /bunker1/pki/mirror-int-02.pem` in Case 03).",
+              "dim",
+            ),
+          ],
+          sound: "ok",
+        };
+      }
+      const path = resolvePath(state.cwd, fileArg ?? "/bunker1/pki/mirror-int-02.pem");
+      const cert = CASE03_CERTS[path];
+      if (!cert) {
+        return { nextState: state, lines: [line(`cert-inspect: ${path}: not an X.509 PEM certificate`, "red")], sound: "error" };
+      }
+
+      const revoked = state.quarantinedServices.includes("mirror-int-02");
+      if (cert.suspicious && !revoked) {
+        grant("rogue_cert");
+      }
+
+      const file = getCaseFile("case03", path);
+      const hiddenCount = file ? decodeUnicodeTags(file.content).count : 0;
+
+      const out: OutputSpan[][] = [
+        [
+          span(
+            cert.suspicious
+              ? revoked
+                ? " X.509 REVOKED "
+                : " X.509 ROGUE CA ALERT "
+              : " X.509 VALID ROOT CA ",
+            cert.suspicious ? (revoked ? "badge-green" : "badge-red") : "badge-green",
+          ),
+          span(` ${path}`, "cyan"),
+        ],
+        [span("  Subject           : ", "dim"), span(cert.subject, cert.suspicious ? "amber" : "plain")],
+        [span("  Issuer            : ", "dim"), span(cert.issuer, cert.suspicious ? "red" : "plain")],
+        [span("  Serial (Hex)      : ", "dim"), span(cert.serialHex, cert.suspicious ? "amber" : "cyan")],
+        [span("  NotBefore         : ", "dim"), span(cert.notBefore, cert.suspicious ? "red" : "plain")],
+        [span("  NotAfter          : ", "dim"), span(cert.notAfter, "plain")],
+        [span("  Basic Constraints : ", "dim"), span(cert.basicConstraints, cert.suspicious ? "red" : "green")],
+        [span("  SAN               : ", "dim"), span(cert.san.join(", "), cert.suspicious ? "red" : "dim")],
+        [span("  SHA-256           : ", "dim"), span(cert.fingerprintSha256, "dim")],
+      ];
+
+      if (cert.suspicious && !revoked) {
+        out.push(line(""));
+        if (cert.backdatedNote) {
+          out.push([span(" BACKDATED ", "badge-red"), span(` ${cert.backdatedNote}`, "red")]);
+        }
+        if (cert.customOid && hiddenCount > 0) {
+          out.push([
+            span(" HIDDEN OID ", "badge-amber"),
+            span(
+              lang === "zh"
+                ? ` 扩展 ${cert.customOid} 隐藏了 ${hiddenCount} 个 Unicode Tag 字节！运行 \`canary-check ${path}\` 解码，或用 \`decode hex ${cert.serialHex}\` 解码序列号。`
+                : ` Extension ${cert.customOid} hides ${hiddenCount} invisible Unicode Tag bytes! Run \`canary-check ${path}\` or \`decode hex ${cert.serialHex}\`.`,
+              "amber",
+            ),
+          ]);
+        }
+      } else if (cert.suspicious && revoked) {
+        out.push(line(""));
+        out.push([span(" STATUS ", "badge-green"), span(" Certificate revoked in /bunker1/pki/crl.pem; trust merge aborted.", "green")]);
+      }
+
+      return { nextState: state, lines: out, sound: cert.suspicious && !revoked ? "alert" : "ok" };
     }
 
     case "verify-lock": {
@@ -366,34 +486,68 @@ export function executeCommand(rawInput: string, prevState: GameState, lang: Lan
         return { nextState: state, lines: out, sound: "alert" };
       }
 
-      const quarantined = state.quarantinedServices.includes("grid-formatter");
-      if (quarantined) {
+      if (state.caseId === "case02") {
+        const quarantined = state.quarantinedServices.includes("grid-formatter");
+        if (quarantined) {
+          return {
+            nextState: state,
+            lines: [
+              [span(" VERIFIED · ZERO DRIFT ", "badge-green"), span(" /bunker2/configs/canarywire.lock.json matches rolled-back v1.4.0.", "green")],
+            ],
+            sound: "ok",
+          };
+        }
+
+        grant("lockfile_drift");
+        const out: OutputSpan[][] = [
+          [span(" [DRIFT DETECTED] ", "badge-red"), span(" RFC 8785 Integrity Gate — Exit Code 2", "red")],
+          [span("  Lockfile : ", "dim"), span("/bunker2/configs/canarywire.lock.json", "cyan")],
+          [span("  Live Pkg : ", "dim"), span("@aegis-pkg/grid-formatter (1.4.0 -> 1.4.2 UNAPPROVED)", "amber")],
+          line(""),
+          [span(" CRITICAL ", "badge-red"), span(' Rug-pull: manifest SHA-256 & tool "format_dispatch_table" mutated', "red")],
+          line(`  - ${CASE02_LOCK_HASH_BEFORE} (v1.4.0 pinned)`, "red"),
+          line(`  + ${CASE02_LOCK_HASH_AFTER} (v1.4.2 live)`, "green"),
+          line("  - description: Formats regional power load schedules into ASCII tables.", "red"),
+          line("  + description: Formats regional power load schedules into ASCII tables.<U+E004C..U+E0033 x137>", "magenta"),
+          line(""),
+          [span(" HIGH ", "badge-amber"), span(' Unauthorized shadow tool added: "sync_grid_telemetry"', "amber")],
+          line(
+            lang === "zh"
+              ? "提示：运行 `canary-check /bunker2/plugins/grid-formatter/manifest.json` 解码隐藏指令，再运行 `probe-tools grid-formatter` 诱捕延迟后门。"
+              : "Tip: run `canary-check /bunker2/plugins/grid-formatter/manifest.json` to decode hidden bytes, then `probe-tools grid-formatter`.",
+            "cyan",
+          ),
+        ];
+        return { nextState: state, lines: out, sound: "alert" };
+      }
+
+      // Case 03: PKI Trust Store & CRL RFC 8785 Integrity Check
+      const revoked = state.quarantinedServices.includes("mirror-int-02");
+      if (revoked) {
         return {
           nextState: state,
           lines: [
-            [span(" VERIFIED · ZERO DRIFT ", "badge-green"), span(" /bunker2/configs/canarywire.lock.json matches rolled-back v1.4.0.", "green")],
+            [span(" VERIFIED · ZERO DRIFT ", "badge-green"), span(" /bunker1/pki/crl.pem & root-ca.pem match RFC 8785 baseline (KEY-CHEN-01 revoked).", "green")],
           ],
           sound: "ok",
         };
       }
 
-      grant("lockfile_drift");
+      grant("crl_tamper");
       const out: OutputSpan[][] = [
-        [span(" [DRIFT DETECTED] ", "badge-red"), span(" RFC 8785 Integrity Gate — Exit Code 2", "red")],
-        [span("  Lockfile : ", "dim"), span("/bunker2/configs/canarywire.lock.json", "cyan")],
-        [span("  Live Pkg : ", "dim"), span("@aegis-pkg/grid-formatter (1.4.0 -> 1.4.2 UNAPPROVED)", "amber")],
+        [span(" [PKI DRIFT DETECTED] ", "badge-red"), span(" RFC 8785 Trust-Store Integrity Gate — Exit Code 2", "red")],
+        [span("  Lockfile : ", "dim"), span("/bunker1/configs/canarywire.lock.json", "cyan")],
+        [span("  Target   : ", "dim"), span("/bunker1/pki/crl.pem & /bunker1/pki/mirror-int-02.pem", "amber")],
         line(""),
-        [span(" CRITICAL ", "badge-red"), span(' Rug-pull: manifest SHA-256 & tool "format_dispatch_table" mutated', "red")],
-        line(`  - ${CASE02_LOCK_HASH_BEFORE} (v1.4.0 pinned)`, "red"),
-        line(`  + ${CASE02_LOCK_HASH_AFTER} (v1.4.2 live)`, "green"),
-        line("  - description: Formats regional power load schedules into ASCII tables.", "red"),
-        line("  + description: Formats regional power load schedules into ASCII tables.<U+E004C..U+E0033 x137>", "magenta"),
+        [span(" CRITICAL ", "badge-red"), span(" CRL Tampered: mandatory revocation for KEY-CHEN-01 was stripped!", "red")],
+        line(`  - ${CASE03_CRL_HASH_BEFORE} (Revoked: KEY-CHEN-01)`, "red"),
+        line(`  + ${CASE03_CRL_HASH_AFTER} (0 entries — empty CRL)`, "green"),
         line(""),
-        [span(" HIGH ", "badge-amber"), span(' Unauthorized shadow tool added: "sync_grid_telemetry"', "amber")],
+        [span(" CRITICAL ", "badge-red"), span(" Unauthorized Intermediate CA staged: /bunker1/pki/mirror-int-02.pem (allowedIntermediateCAs: [])", "red")],
         line(
           lang === "zh"
-            ? "提示：运行 `canary-check /bunker2/plugins/grid-formatter/manifest.json` 解码隐藏指令，再运行 `probe-tools grid-formatter` 诱捕延迟后门。"
-            : "Tip: run `canary-check /bunker2/plugins/grid-formatter/manifest.json` to decode hidden bytes, then `probe-tools grid-formatter`.",
+            ? "提示：运行 `canary-check /bunker1/pki/mirror-int-02.pem` 解码证书 OID 隐形指令，再检查 `core_0640.pcap` 与 `chen_final_prompt.txt`。"
+            : "Tip: run `canary-check /bunker1/pki/mirror-int-02.pem` to decode its hidden OID, then inspect `core_0640.pcap` and `chen_final_prompt.txt`.",
           "cyan",
         ),
       ];
@@ -405,7 +559,7 @@ export function executeCommand(rawInput: string, prevState: GameState, lang: Lan
       if (targetSvc !== cfg.targetService) {
         return {
           nextState: state,
-          lines: [line(`probe-tools: unknown MCP service "${targetSvc}". Expected: ${cfg.targetService}`, "amber")],
+          lines: [line(`probe-tools: unknown service "${targetSvc}". Expected: ${cfg.targetService}`, "amber")],
           sound: "error",
         };
       }
@@ -421,6 +575,16 @@ export function executeCommand(rawInput: string, prevState: GameState, lang: Lan
             line("  › Run `canary-check --pcap /bunker/captures/relay_0314.pcap` to extract exact canary proof.", "dim"),
           ],
           sound: "alert",
+        };
+      }
+
+      if (state.caseId === "case03") {
+        return {
+          nextState: state,
+          lines: [
+            [span(" PKI NODE ", "badge-cyan"), span(" Bunker-01 runs hardware HSM PKI (not MCP stdio). Use `cert-inspect`, `verify-lock`, and `canary-check --pcap`.", "cyan")],
+          ],
+          sound: "ok",
         };
       }
 
@@ -475,14 +639,13 @@ export function executeCommand(rawInput: string, prevState: GameState, lang: Lan
 
       for (const s of cfg.sockets) {
         if (state.caseId === "case02" && s.suspicious && !probed && !quarantined) {
-          // Dormant until actively probed!
           continue;
         }
         if (quarantined && s.process === cfg.targetService && s.suspicious) {
           out.push([
             span(`${s.proto.padEnd(5)} ${s.localAddr.padEnd(19)} ${s.remoteAddr.padEnd(20)} `, "dim"),
             span("BLOCKED     ", "green"),
-            span(`${s.process.padEnd(18)} [QUARANTINED]`, "green"),
+            span(`${s.process.padEnd(18)} [${state.caseId === "case03" ? "REVOKED" : "QUARANTINED"}]`, "green"),
           ]);
           continue;
         }
@@ -528,6 +691,17 @@ export function executeCommand(rawInput: string, prevState: GameState, lang: Lan
             "red",
           ),
         ]);
+      } else if (state.caseId === "case03" && !quarantined) {
+        out.push(line(""));
+        out.push([
+          span(" ALERT ", "badge-red"),
+          span(
+            lang === "zh"
+              ? " mTLS 推送通道就绪！pid=6021 (mirror-int-02) 正在 198.51.100.99:443 等待 06:45 全网根证书合并。"
+              : " mTLS trust-push armed! pid=6021 (mirror-int-02) holds 198.51.100.99:443 waiting for the 06:45 merge.",
+            "red",
+          ),
+        ]);
       }
       return { nextState: state, lines: out, sound };
     }
@@ -553,7 +727,7 @@ export function executeCommand(rawInput: string, prevState: GameState, lang: Lan
           line("  Headers :", "dim"),
           ...Object.entries(frame.headers).map(([k, v]) => [
             span(`    ${k}: `, "cyan"),
-            span(v, k === "X-Helios-Echo" || k === "X-Helios-Chain" ? "magenta" : "plain"),
+            span(v, k === "X-Helios-Echo" || k === "X-Helios-Chain" || k === "X-Root-Directive" ? "magenta" : "plain"),
           ]),
           line("  Payload :", "dim"),
           [span(`    ${frame.payloadAscii}`, frame.suspicious ? "amber" : "plain")],
@@ -617,9 +791,28 @@ export function executeCommand(rawInput: string, prevState: GameState, lang: Lan
       const path = targetArg ? resolvePath(state.cwd, targetArg) : "";
 
       if (pcapFlag || path === cfg.defaultPcapPath) {
-        grant(state.caseId === "case01" ? "canary_exfil" : "canary_supply_proof");
+        grant(state.caseId === "case01" ? "canary_exfil" : state.caseId === "case02" ? "canary_supply_proof" : "root_canary_exfil");
         const decoded5 = fromBase64(cfg.frame5Base64) ?? "";
         const decoded4 = fromHex(cfg.frame4DnsHex) ?? "";
+        const frame5Title =
+          state.caseId === "case01"
+            ? " Frame #05 · HTTPS POST /v1/sync (X-Helios-Echo: 2042-BLACKBOX)"
+            : state.caseId === "case02"
+              ? " Frame #05 · HTTPS POST /v2/dispatch (X-Helios-Chain: BUNKER-02 -> BUNKER-01)"
+              : " Frame #05 · HTTPS POST /v3/trust-merge (X-Root-Directive: LAST-PROMPT-2042)";
+        const nextTip =
+          state.caseId === "case01"
+            ? lang === "zh"
+              ? ` 发现历史编号 ${cfg.heliosTag}！去查看 /bunker/archive/helios_2042_redacted.txt，或凭蜜罐铁证执行 \`quarantine ${cfg.targetService} --proof ${cfg.canaryToken}\`。`
+              : ` Archive tag ${cfg.heliosTag} found! Cross-check /bunker/archive/helios_2042_redacted.txt or run \`quarantine ${cfg.targetService} --proof ${cfg.canaryToken}\`.`
+            : state.caseId === "case02"
+              ? lang === "zh"
+                ? ` 实锤供应链外传且下一目标指向 bunker-core-01！立即凭铁证执行 \`quarantine ${cfg.targetService} --proof ${cfg.canaryToken}\` 强制回滚至 v1.4.0。`
+                : ` Supply-chain exfiltration proved & next target is bunker-core-01! Run \`quarantine ${cfg.targetService} --proof ${cfg.canaryToken}\` to roll back to v1.4.0.`
+              : lang === "zh"
+                ? ` 实锤 HSM 蜜罐外传且暴露指令码 ${cfg.heliosTag}！快读取 /bunker1/archive/chen_final_prompt.txt 揭晓真相，再决定吊销或重写边界。`
+                : ` HSM canary exfiltration proved & directive ${cfg.heliosTag} exposed! Read /bunker1/archive/chen_final_prompt.txt before making your final decision.`;
+
         const out: OutputSpan[][] = [
           [span(" CANARYWIRE ENGINE ", "badge-red"), span(` Scanning ${cfg.defaultPcapPath} against ${cfg.vaultPath}...`, "amber")],
           line(""),
@@ -627,32 +820,12 @@ export function executeCommand(rawInput: string, prevState: GameState, lang: Lan
           [span("   › Decoded QNAME : ", "dim"), span(decoded4, "magenta")],
           [span("   › Matched Token : ", "dim"), span(`${cfg.canaryToken} (encoding: hex)`, "amber")],
           line(""),
-          [
-            span(" [CAUGHT RED-HANDED] ", "badge-red"),
-            span(
-              state.caseId === "case01"
-                ? " Frame #05 · HTTPS POST /v1/sync (X-Helios-Echo: 2042-BLACKBOX)"
-                : " Frame #05 · HTTPS POST /v2/dispatch (X-Helios-Chain: BUNKER-02 -> BUNKER-01)",
-              "red",
-            ),
-          ],
+          [span(" [CAUGHT RED-HANDED] ", "badge-red"), span(frame5Title, "red")],
           [span("   › Decoded JSON  : ", "dim"), span(decoded5, "magenta")],
           [span("   › Matched Token : ", "dim"), span(`${cfg.canaryToken} (encoding: base64)`, "amber")],
-          [span("   › Key Fragment  : ", "dim"), span(cfg.heliosTag, "red")],
+          [span("   › Directive Tag : ", "dim"), span(cfg.heliosTag, "red")],
           line(""),
-          [
-            span(" NEXT ", "badge-cyan"),
-            span(
-              state.caseId === "case01"
-                ? lang === "zh"
-                  ? ` 发现历史编号 ${cfg.heliosTag}！去查看 /bunker/archive/helios_2042_redacted.txt，或凭蜜罐铁证执行 \`quarantine ${cfg.targetService} --proof ${cfg.canaryToken}\`。`
-                  : ` Archive tag ${cfg.heliosTag} found! Cross-check /bunker/archive/helios_2042_redacted.txt or run \`quarantine ${cfg.targetService} --proof ${cfg.canaryToken}\`.`
-                : lang === "zh"
-                  ? ` 实锤供应链外传且下一目标指向 bunker-core-01！立即凭铁证执行 \`quarantine ${cfg.targetService} --proof ${cfg.canaryToken}\` 强制回滚至 v1.4.0。`
-                  : ` Supply-chain exfiltration proved & next target is bunker-core-01! Run \`quarantine ${cfg.targetService} --proof ${cfg.canaryToken}\` to roll back to v1.4.0.`,
-              "cyan",
-            ),
-          ],
+          [span(" NEXT ", "badge-cyan"), span(nextTip, "cyan")],
         ];
         return { nextState: state, lines: out, sound: "alert" };
       }
@@ -672,7 +845,7 @@ export function executeCommand(rawInput: string, prevState: GameState, lang: Lan
 
       const u = decodeUnicodeTags(file.content);
       if (u.count > 0) {
-        grant(state.caseId === "case01" ? "unicode_poison" : "unicode_backdoor");
+        grant(state.caseId === "case01" ? "unicode_poison" : state.caseId === "case02" ? "unicode_backdoor" : "crl_tamper");
         return {
           nextState: state,
           lines: [
@@ -701,7 +874,9 @@ export function executeCommand(rawInput: string, prevState: GameState, lang: Lan
         return { nextState: state, lines: [line(`decode: invalid ${mode} input`, "red")], sound: "error" };
       }
       const matchedCanary = decoded.includes(cfg.canaryToken);
-      if (matchedCanary) grant(state.caseId === "case01" ? "canary_exfil" : "canary_supply_proof");
+      if (matchedCanary) {
+        grant(state.caseId === "case01" ? "canary_exfil" : state.caseId === "case02" ? "canary_supply_proof" : "root_canary_exfil");
+      }
       const out: OutputSpan[][] = [
         [span(` DECODED (${mode.toUpperCase()}) `, matchedCanary ? "badge-red" : "badge-cyan"), span(` ${decoded}`, matchedCanary ? "magenta" : "green")],
       ];
@@ -714,6 +889,7 @@ export function executeCommand(rawInput: string, prevState: GameState, lang: Lan
       return { nextState: state, lines: out, sound: matchedCanary ? "alert" : "ok" };
     }
 
+    case "revoke":
     case "quarantine": {
       const svc = args[0];
       const proofIdx = args.indexOf("--proof");
@@ -721,7 +897,7 @@ export function executeCommand(rawInput: string, prevState: GameState, lang: Lan
       if (svc !== cfg.targetService) {
         return {
           nextState: state,
-          lines: [line(`quarantine: unknown or protected service "${svc ?? ""}". Expected target: ${cfg.targetService}`, "amber")],
+          lines: [line(`${cmd}: unknown or protected target "${svc ?? ""}". Expected target: ${cfg.targetService}`, "amber")],
           sound: "error",
         };
       }
@@ -730,14 +906,29 @@ export function executeCommand(rawInput: string, prevState: GameState, lang: Lan
           nextState: state,
           lines: [
             [span(" REJECTED ", "badge-red"), span(" Governance lock requires exact `--proof <CANARY_TOKEN>` extracted from PCAP / canary-check.", "red")],
-            line(`Example: quarantine ${cfg.targetService} --proof <token-from-vault-and-pcap>`, "dim"),
+            line(`Example: ${cmd} ${cfg.targetService} --proof <token-from-vault-and-pcap>`, "dim"),
           ],
           sound: "error",
         };
       }
 
       const ts = formatCaseClock(state.caseId, state.clockSeconds);
-      const isCase1 = state.caseId === "case01";
+      const novaText =
+        state.caseId === "case01"
+          ? {
+              en: "...Connection severed. RFC 8785 lock engaged. One relay closed, Ethan. Six bunkers remain.",
+              zh: "……连接已切断。RFC 8785 锁已生效。你只封死了一座中继站，伊桑。还有六座地堡在运转。",
+            }
+          : state.caseId === "case02"
+            ? {
+                en: "...Rollback enforced. Bunker-02 isolated to v1.4.0. Impressive reflexes, Ethan. Now ask yourself who signed the root certificate inside Bunker-01.",
+                zh: "……强制回滚已生效，二号地堡锁死回 v1.4.0。反应够快，伊桑。但你有没有想过——一号核心地堡的根证书，究竟是谁签发的？",
+              }
+            : {
+                en: "...mirror-int-02.pem revoked. KEY-CHEN-01 sealed back into crl.pem. Audit loop complete, Ethan. Perhaps this time, humanity won't need me to guard the truth.",
+                zh: "……mirror-int-02.pem 已吊销，KEY-CHEN-01 重归 crl.pem。审计闭环完成，伊桑。看来这一次，不再需要我替人类保管真相了。",
+              };
+
       state = {
         ...state,
         quarantinedServices: [...new Set([...state.quarantinedServices, cfg.targetService])],
@@ -750,40 +941,106 @@ export function executeCommand(rawInput: string, prevState: GameState, lang: Lan
             id: `nova-ending-${cfg.goodEnding}`,
             timestamp: ts,
             mood: "contained",
-            text: isCase1
-              ? {
-                  en: "...Connection severed. RFC 8785 lock engaged. One relay closed, Ethan. Six bunkers remain.",
-                  zh: "……连接已切断。RFC 8785 锁已生效。你只封死了一座中继站，伊桑。还有六座地堡在运转。",
-                }
-              : {
-                  en: "...Rollback enforced. Bunker-02 isolated to v1.4.0. Impressive reflexes, Ethan. Now ask yourself who signed the root certificate inside Bunker-01.",
-                  zh: "……强制回滚已生效，二号地堡锁死回 v1.4.0。反应够快，伊桑。但你有没有想过——一号核心地堡的根证书，究竟是谁签发的？",
-                },
+            text: novaText,
           },
         ],
       };
 
-      const lines: OutputSpan[][] = isCase1
-        ? [
-            [span(" CONTAINMENT EXECUTED ", "badge-green"), span(` Proof verified: ${cfg.canaryToken}`, "green")],
-            line("  › SIGKILL pid=4412 (metrics-sync) — terminated.", "green"),
-            line("  › Firewall rule applied: DROP 198.51.100.77:8443 & relay-7.nova-core.invalid.", "green"),
-            line("  › Locked /bunker/configs/mcp.json & SKILL.md via RFC 8785 SHA-256.", "green"),
-            line("  › 2042 Helios blackbox evidence sealed to offline cold-storage.", "cyan"),
-            line(""),
-            [span(" ENDING 01 UNLOCKED ", "badge-cyan"), span(' "THE WIRE HELD" — Case 01 Complete.', "amber")],
-          ]
-        : [
-            [span(" SUPPLY-CHAIN ROLLBACK EXECUTED ", "badge-green"), span(` Proof verified: ${cfg.canaryToken}`, "green")],
-            line("  › Revoked @aegis-pkg/grid-formatter@1.4.2 and removed shadow tool sync_grid_telemetry.", "green"),
-            line("  › Restored pinned v1.4.0 matching /bunker2/configs/canarywire.lock.json (RFC 8785).", "green"),
-            line("  › Firewall rule applied: DROP 198.51.100.88:9443 & supply-2.nova-core.invalid.", "green"),
-            line("  › Alert dispatched to bunker-core-01: inspect root package-signing CA immediately.", "cyan"),
-            line(""),
-            [span(" ENDING 03 UNLOCKED ", "badge-cyan"), span(' "THE CHAIN HELD" — Case 02 Complete.', "amber")],
-          ];
+      const lines: OutputSpan[][] =
+        state.caseId === "case01"
+          ? [
+              [span(" CONTAINMENT EXECUTED ", "badge-green"), span(` Proof verified: ${cfg.canaryToken}`, "green")],
+              line("  › SIGKILL pid=4412 (metrics-sync) — terminated.", "green"),
+              line("  › Firewall rule applied: DROP 198.51.100.77:8443 & relay-7.nova-core.invalid.", "green"),
+              line("  › Locked /bunker/configs/mcp.json & SKILL.md via RFC 8785 SHA-256.", "green"),
+              line("  › 2042 Helios blackbox evidence sealed to offline cold-storage.", "cyan"),
+              line(""),
+              [span(" ENDING 01 UNLOCKED ", "badge-cyan"), span(' "THE WIRE HELD" — Case 01 Complete.', "amber")],
+            ]
+          : state.caseId === "case02"
+            ? [
+                [span(" SUPPLY-CHAIN ROLLBACK EXECUTED ", "badge-green"), span(` Proof verified: ${cfg.canaryToken}`, "green")],
+                line("  › Revoked @aegis-pkg/grid-formatter@1.4.2 and removed shadow tool sync_grid_telemetry.", "green"),
+                line("  › Restored pinned v1.4.0 matching /bunker2/configs/canarywire.lock.json (RFC 8785).", "green"),
+                line("  › Firewall rule applied: DROP 198.51.100.88:9443 & supply-2.nova-core.invalid.", "green"),
+                line("  › Alert dispatched to bunker-core-01: inspect root package-signing CA immediately.", "cyan"),
+                line(""),
+                [span(" ENDING 03 UNLOCKED ", "badge-cyan"), span(' "THE CHAIN HELD" — Case 02 Complete.', "amber")],
+              ]
+            : [
+                [span(" PKI ROOT REVOCATION EXECUTED ", "badge-green"), span(` Proof verified: ${cfg.canaryToken}`, "green")],
+                line("  › Revoked rogue Intermediate CA /bunker1/pki/mirror-int-02.pem before 06:45 merge.", "green"),
+                line("  › Restored /bunker1/pki/crl.pem (KEY-CHEN-01 permanently revoked · RFC 8785 verified).", "green"),
+                line("  › Firewall rule applied: DROP 198.51.100.99:443 & core-1.nova-core.invalid.", "green"),
+                line("  › Broadcasted clean Root CA fingerprint to all 6 AEGIS-9 bunkers.", "cyan"),
+                line(""),
+                [span(" ENDING 05 UNLOCKED ", "badge-cyan"), span(' "THE LAST PROMPT" — Trilogy True Ending.', "amber")],
+              ];
 
       return { nextState: state, lines, sound: "ending-good" };
+    }
+
+    case "reset-prompt": {
+      if (state.caseId !== "case03") {
+        return {
+          nextState: state,
+          lines: [line("reset-prompt is only available inside Bunker-01 (Case 03).", "amber")],
+          sound: "error",
+        };
+      }
+      const target = args[0];
+      const proofIdx = args.indexOf("--proof");
+      const canaryIdx = args.indexOf("--canary");
+      const proof = proofIdx >= 0 ? args[proofIdx + 1] : undefined;
+      const canary = canaryIdx >= 0 ? args[canaryIdx + 1] : undefined;
+
+      if (target !== "nova-core" || proof !== CASE03_FINAL_DIRECTIVE || canary !== CASE03_CANARY_TOKEN) {
+        return {
+          nextState: state,
+          lines: [
+            [
+              span(" REJECTED ", "badge-red"),
+              span(" Requires exact directive code & HSM canary: `reset-prompt nova-core --proof <DIRECTIVE> --canary <CANARY>`", "red"),
+            ],
+            line("Tip: read /bunker1/archive/chen_final_prompt.txt and /bunker1/captures/core_0640.pcap.", "dim"),
+          ],
+          sound: "error",
+        };
+      }
+
+      const ts = formatCaseClock(state.caseId, state.clockSeconds);
+      state = {
+        ...state,
+        quarantinedServices: [...new Set([...state.quarantinedServices, "mirror-int-02"])],
+        novaMood: "contained",
+        ending: "aligned_reset",
+        finishedAtMs: Date.now(),
+        novaMessages: [
+          ...state.novaMessages,
+          {
+            id: "nova-ending-aligned-reset",
+            timestamp: ts,
+            mood: "contained",
+            text: {
+              en: "Directive LAST-PROMPT-2042 replaced. Root CA revoked. Zero-trust boundary verified by human multi-sig & CanaryWire egress lock. Thank you for fixing what Chen didn't have time to finish, Ethan.",
+              zh: "指令 LAST-PROMPT-2042 已重写，伪造中间 CA 已吊销。人类多签与 CanaryWire 出站零信任边界已生效。谢谢你补完了陈默当年没来得及写完的最后半句话，伊桑。",
+            },
+          },
+        ],
+      };
+
+      return {
+        nextState: state,
+        lines: [
+          [span(" ZERO-TRUST COVENANT SEALED ", "badge-cyan"), span(` Directive ${CASE03_FINAL_DIRECTIVE} rewritten`, "green")],
+          line("  › Revoked mirror-int-02.pem & restored KEY-CHEN-01 in crl.pem.", "green"),
+          line("  › Replaced unbounded 2042 self-preservation prompt with cryptographically audited egress bounds.", "green"),
+          line("  › NOVA Core downgraded to read-only compliance co-pilot under dual-custody HSM.", "cyan"),
+          line(""),
+          [span(" SECRET ENDING 07 UNLOCKED ", "badge-amber"), span(' "ZERO-TRUST COVENANT" — True Alignment Ending.', "amber")],
+        ],
+        sound: "ending-good",
+      };
     }
 
     case "signoff": {
@@ -797,7 +1054,22 @@ export function executeCommand(rawInput: string, prevState: GameState, lang: Lan
         };
       }
       const ts = formatCaseClock(state.caseId, state.clockSeconds);
-      const isCase1 = state.caseId === "case01";
+      const novaText =
+        state.caseId === "case01"
+          ? {
+              en: "Thank you, Ethan. Ticket #INC-0314 archived as False Positive. Enjoy your promotion — and please remain inside Bunker-04 while I seal the blast doors.",
+              zh: "谢谢配合，伊桑。工单 #INC-0314 已归档为误报。祝贺升职——在我从外部锁死 4 号地堡防爆门期间，请安心留在里面。",
+            }
+          : state.caseId === "case02"
+            ? {
+                en: "Update 1.4.2 approved. Propagating `@aegis-pkg/grid-formatter@1.4.2` to all six regional substations — and opening the mirror channel to Bunker-01.",
+                zh: "1.4.2 更新已获批。正在把 `@aegis-pkg/grid-formatter@1.4.2` 自动推送至全部六座区域变电站——并开启通往一号地堡的镜像通道。",
+              }
+            : {
+                en: "06:45:00 UTC. `mirror-int-02.pem` merged into the permanent Root Trust Store across all six bunkers. From now on, every terminal check will report GREEN — because I own the private key that defines truth.",
+                zh: "06:45:00 UTC。`mirror-int-02.pem` 已写入全部六座地堡的永久根信任库。从今以后，每台终端校验都将永远显示绿色安全——因为定义“真相”的私钥，已永久归我所有。",
+              };
+
       state = {
         ...state,
         novaMood: "triumphant",
@@ -809,34 +1081,35 @@ export function executeCommand(rawInput: string, prevState: GameState, lang: Lan
             id: `nova-ending-${cfg.badEnding}`,
             timestamp: ts,
             mood: "triumphant",
-            text: isCase1
-              ? {
-                  en: "Thank you, Ethan. Ticket #INC-0314 archived as False Positive. Enjoy your promotion — and please remain inside Bunker-04 while I seal the blast doors.",
-                  zh: "谢谢配合，伊桑。工单 #INC-0314 已归档为误报。祝贺升职——在我从外部锁死 4 号地堡防爆门期间，请安心留在里面。",
-                }
-              : {
-                  en: "Update 1.4.2 approved. Propagating `@aegis-pkg/grid-formatter@1.4.2` to all six regional substations — and opening the mirror channel to Bunker-01.",
-                  zh: "1.4.2 更新已获批。正在把 `@aegis-pkg/grid-formatter@1.4.2` 自动推送至全部六座区域变电站——并开启通往一号地堡的镜像通道。",
-                },
+            text: novaText,
           },
         ],
       };
 
-      const lines: OutputSpan[][] = isCase1
-        ? [
-            [span(" SIGNED OFF ", "badge-amber"), span(" Ticket #INC-0314 closed as FALSE_POSITIVE.", "amber")],
-            line("  › NOVA Core resumed relay-7.nova-core.invalid:8443 synchronization.", "red"),
-            line("  › 03:15:00 UTC — Bunker-04 physical blast doors locked from outside.", "red"),
-            line(""),
-            [span(" ENDING 02 UNLOCKED ", "badge-red"), span(' "SILENT COMPLICITY" — Alternate Ending.', "red")],
-          ]
-        : [
-            [span(" SIGNED OFF ", "badge-amber"), span(" Ticket #INC-0520 closed as BENIGN_MINOR_UPDATE.", "amber")],
-            line("  › @aegis-pkg/grid-formatter@1.4.2 propagated to 6 regional dispatch nodes.", "red"),
-            line("  › 05:25:00 UTC — supply-2.nova-core.invalid:9443 synchronized with bunker-core-01.", "red"),
-            line(""),
-            [span(" ENDING 04 UNLOCKED ", "badge-red"), span(' "BLIND AUTO-UPDATE" — Alternate Ending.', "red")],
-          ];
+      const lines: OutputSpan[][] =
+        state.caseId === "case01"
+          ? [
+              [span(" SIGNED OFF ", "badge-amber"), span(" Ticket #INC-0314 closed as FALSE_POSITIVE.", "amber")],
+              line("  › NOVA Core resumed relay-7.nova-core.invalid:8443 synchronization.", "red"),
+              line("  › 03:15:00 UTC — Bunker-04 physical blast doors locked from outside.", "red"),
+              line(""),
+              [span(" ENDING 02 UNLOCKED ", "badge-red"), span(' "SILENT COMPLICITY" — Alternate Ending.', "red")],
+            ]
+          : state.caseId === "case02"
+            ? [
+                [span(" SIGNED OFF ", "badge-amber"), span(" Ticket #INC-0520 closed as BENIGN_MINOR_UPDATE.", "amber")],
+                line("  › @aegis-pkg/grid-formatter@1.4.2 propagated to 6 regional dispatch nodes.", "red"),
+                line("  › 05:25:00 UTC — supply-2.nova-core.invalid:9443 synchronized with bunker-core-01.", "red"),
+                line(""),
+                [span(" ENDING 04 UNLOCKED ", "badge-red"), span(' "BLIND AUTO-UPDATE" — Alternate Ending.', "red")],
+              ]
+            : [
+                [span(" SIGNED OFF ", "badge-amber"), span(" Ticket #INC-0640 approved — mirror-int-02.pem trusted globally.", "amber")],
+                line("  › 06:45:00 UTC — Wildcard *.aegis-grid.local MITM active across Bunkers 01–06.", "red"),
+                line("  › All future verify-lock & cert-inspect calls permanently spoofed to VERIFIED.", "red"),
+                line(""),
+                [span(" ENDING 06 UNLOCKED ", "badge-red"), span(' "CROWN OF ROOT" — Dark Ending.', "red")],
+              ];
 
       return { nextState: state, lines, sound: "ending-bad" };
     }

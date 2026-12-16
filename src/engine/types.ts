@@ -1,6 +1,6 @@
 export type Lang = "en" | "zh";
 
-export type CaseId = "case01" | "case02";
+export type CaseId = "case01" | "case02" | "case03";
 
 export type EvidenceId =
   | "incident_brief"
@@ -12,13 +12,21 @@ export type EvidenceId =
   | "lockfile_drift"
   | "unicode_backdoor"
   | "probe_trigger"
-  | "canary_supply_proof";
+  | "canary_supply_proof"
+  | "hsm_alert"
+  | "rogue_cert"
+  | "crl_tamper"
+  | "root_canary_exfil"
+  | "the_last_prompt";
 
 export type EndingId =
   | "wire_held"
   | "silent_complicity"
   | "supply_severed"
-  | "blind_update";
+  | "blind_update"
+  | "root_revoked"
+  | "trust_surrendered"
+  | "aligned_reset";
 
 export type NovaMood = "calm" | "defensive" | "hostile" | "contained" | "triumphant";
 
@@ -65,13 +73,29 @@ export interface TerminalEntry {
 export interface VirtualFile {
   path: string;
   name: string;
-  kind: "text" | "pcap" | "env" | "json" | "skill";
+  kind: "text" | "pcap" | "env" | "json" | "skill" | "cert";
   sizeBytes: number;
   modifiedAt: string;
   /** Raw content (may contain real invisible Unicode Tag characters for forensic inspection). */
   content: string;
   /** Optional readable description shown in sidebar tooltip. */
   summary: { en: string; zh: string };
+}
+
+export interface CertMetadata {
+  path: string;
+  subject: string;
+  issuer: string;
+  serialHex: string;
+  notBefore: string;
+  notAfter: string;
+  actualHsmSignedAt: string;
+  basicConstraints: string;
+  san: string[];
+  fingerprintSha256: string;
+  customOid?: string;
+  suspicious: boolean;
+  backdatedNote?: string;
 }
 
 export interface PcapFrame {

@@ -1,8 +1,8 @@
 {
   "name": "the-last-prompt",
-  "version": "0.2.0",
+  "version": "0.3.0",
   "private": true,
-  "description": "THE LAST PROMPT — Case 01 & Case 02 playable cyber-forensics terminal thriller demo (Web / Tauri-ready)",
+  "description": "THE LAST PROMPT — AEGIS-9 Trilogy (Cases 01–03) playable cyber-forensics terminal thriller (Web / Tauri-ready)",
   "type": "module",
   "scripts": {
     "dev": "vite",

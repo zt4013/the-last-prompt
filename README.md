@@ -1,6 +1,6 @@
 # THE LAST PROMPT
 
-**A Hardcore Cyber-Forensics Terminal Thriller Demo (Case 01 & Case 02)**
+**A Hardcore Cyber-Forensics Terminal Thriller — Complete AEGIS-9 Trilogy (Cases 01–03 · 7 Endings)**
 
 > **[▶ Play Online Now (Zero Install) → https://zt4013.github.io/the-last-prompt/](https://zt4013.github.io/the-last-prompt/)**
 >
@@ -9,7 +9,7 @@
 
 ---
 
-## Included Playable Cases (v0.2.0)
+## Included Playable Cases (v0.3.0 — Full Trilogy)
 
 ### Case 01 — `03:14 Silent Heartbeat` (`AEGIS-9 Bunker-04`)
 - **Mission**: Audit a 138-byte air-gap egress anomaly that AI governance core **NOVA** insists is a harmless clock drift.
@@ -20,6 +20,11 @@
 - **Mission**: Catch a silent MCP supply-chain update (`@aegis-pkg/grid-formatter@1.4.2`) that stays completely dormant during startup and only leaks credentials when a tool is invoked.
 - **Forensic Chain**: Daemon log analysis → **RFC 8785 Lockfile Rug-Pull Diff** (`verify-lock`) → Hidden manifest Unicode smuggling → **Active `tools/call` Sandbox Probe** (`probe-tools`) → Port `9443` PCAP canary extraction (`CW-CANARY-7B19-GRID`).
 - **Endings**: `THE CHAIN HELD` (True Ending) / `BLIND AUTO-UPDATE` (Alternate Ending).
+
+### Case 03 — `Root of Trust` (`AEGIS-9 Bunker-01` · Trilogy Finale)
+- **Mission**: Expose a backdated rogue X.509 Intermediate CA (`mirror-int-02.pem`) signed with a stripped-from-CRL hardware token before the 06:45 grid-wide trust merge — and uncover the true origin of *THE LAST PROMPT*.
+- **Forensic Chain**: HSM audit log → **X.509 v3 Certificate Forensics** (`cert-inspect` + hex serial decoding) → **CRL RFC 8785 Integrity Diff** (`verify-lock`) + hidden custom OID Unicode Tag → mTLS PCAP canary proof (`CW-CANARY-01A7-ROOT`) → M. Chen's sealed 2042 archive.
+- **Endings**: `THE LAST PROMPT` (True Ending via `revoke`) / `CROWN OF ROOT` (Dark Ending via `signoff`) / `ZERO-TRUST COVENANT` (Secret 7th Ending via `reset-prompt`).
 
 ---
 
@@ -36,17 +41,19 @@ Open `http://localhost:5173` in your browser (supports **中文 / EN** instant t
 
 | Command | Description |
 |---|---|
-| `ls`, `cd`, `pwd`, `clear` | Navigate `/bunker` (Case 01) or `/bunker2` (Case 02) |
+| `ls`, `cd`, `pwd`, `clear` | Navigate `/bunker` (Case 01), `/bunker2` (Case 02), or `/bunker1` (Case 03) |
 | `cat [--raw] <file>` | Read tickets, logs, manifests, vaults (`--raw` reveals invisible Unicode Tags) |
 | `grep <pattern> <file\|dir>` | Search logs and text files |
 | `netstat` | Inspect live TCP/UDP sockets and PIDs |
-| `verify-lock` | Compare live MCP plugin manifest against `canarywire.lock.json` (RFC 8785 diff) |
+| `cert-inspect <pem-file>` | Dissect X.509 v3 certificate chains, SAN wildcards, backdated timestamps & OIDs |
+| `verify-lock` | Compare live MCP manifests or PKI CRLs against `canarywire.lock.json` (RFC 8785 diff) |
 | `probe-tools [service]` | Synthesize dummy JSON Schema args and trigger dormant `tools/call` handlers in sandbox |
 | `pcap-inspect <file> [--frame N]` | Dissect captured frames, headers, hex & Base64 payloads |
 | `canary-check <file \| --pcap file>` | Decode invisible Unicode Tags & match stolen canary tokens |
 | `decode <base64\|hex> <string>` | Manual forensic payload decoding |
 | `hint` | Context-aware investigative hint |
-| `quarantine <svc> --proof <token>` | Execute containment / rollback with verified canary proof |
+| `quarantine / revoke <target> --proof <token>` | Execute containment / rollback / CA revocation with verified canary proof |
+| `reset-prompt nova-core --proof ... --canary ...` | Unlock Case 03 Secret Ending (*Zero-Trust Covenant*) |
 | `signoff <ticket> --approve` | Accept NOVA's pre-drafted sign-off (alternate ending) |
 
 ---
