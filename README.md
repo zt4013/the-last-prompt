@@ -2,6 +2,8 @@
 
 **A Hardcore Cyber-Forensics Terminal Thriller Demo (Case 01 & Case 02)**
 
+> **[▶ Play Online Now (Zero Install) → https://zt4013.github.io/the-last-prompt/](https://zt4013.github.io/the-last-prompt/)**
+>
 > *Every invisible Unicode byte, RFC 8785 lockfile rug-pull, and call-activated MCP backdoor in this game mirrors a real-world AI Agent attack vector.*
 > Powered by the real-world open-source CLI **[CanaryWire](https://github.com/zt4013/canarywire)** (`npx canarywire trap --demo --probe-tools`).
 
