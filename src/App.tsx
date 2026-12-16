@@ -1,0 +1,292 @@
+import React, { useEffect, useRef, useState } from "react";
+import { EndingModal } from "./components/EndingModal";
+import { NovaPanel } from "./components/NovaPanel";
+import { Sidebar } from "./components/Sidebar";
+import { createInitialGameState, formatCaseClock, getCaseConfig } from "./engine/cases";
+import { autocompleteInput, executeCommand } from "./engine/commands";
+import { tacticalAudio } from "./engine/sound";
+import type { CaseId, GameState, Lang, TerminalEntry } from "./engine/types";
+
+function makeWelcomeEntries(caseId: CaseId, lang: Lang): TerminalEntry[] {
+  const cfg = getCaseConfig(caseId);
+  return [
+    {
+      id: "boot-banner",
+      kind: "system",
+      lines: [
+        [
+          { text: " THE LAST PROMPT ", tone: "badge-amber" },
+          { text: `  ${cfg.welcomeTitle}  (Playable Audit Demo)`, tone: "cyan" },
+        ],
+        [
+          {
+            text: cfg.welcomeRole[lang],
+            tone: "dim",
+          },
+        ],
+        [
+          {
+            text:
+              lang === "zh"
+                ? caseId === "case01"
+                  ? "输入 `help` 查看取证命令、`hint` 获取进度提示（支持 Tab 补全、上下键历史，也可直接点击左侧文件）。"
+                  : "第 2 关新增 `verify-lock`（RFC 8785 锁文件比对）与 `probe-tools`（主动沙箱 tools/call 诱捕）。输入 `hint` 获取提示。"
+                : caseId === "case01"
+                  ? "Type `help` for forensic commands or `hint` for guidance (Tab autocomplete & Up/Down history supported, or click files on the left)."
+                  : "Case 02 unlocks `verify-lock` (RFC 8785 drift diff) and `probe-tools` (active tools/call sandbox probe). Type `hint` to begin.",
+            tone: "amber",
+          },
+        ],
+      ],
+    },
+  ];
+}
+
+export const App: React.FC = () => {
+  const [lang, setLang] = useState<Lang>("zh");
+  const [caseId, setCaseId] = useState<CaseId>("case01");
+  const [state, setState] = useState<GameState>(() => createInitialGameState("case01"));
+  const [entries, setEntries] = useState<TerminalEntry[]>(() => makeWelcomeEntries("case01", "zh"));
+  const [input, setInput] = useState("");
+  const [history, setHistory] = useState<string[]>([]);
+  const [histIdx, setHistIdx] = useState<number>(-1);
+  const [muted, setMuted] = useState(false);
+  const [showEndingModal, setShowEndingModal] = useState(false);
+
+  const termOutputRef = useRef<HTMLDivElement>(null);
+  const inputRef = useRef<HTMLInputElement>(null);
+
+  const cfg = getCaseConfig(caseId);
+
+  useEffect(() => {
+    document.title = `THE LAST PROMPT — ${cfg.welcomeTitle}`;
+  }, [cfg.welcomeTitle]);
+
+  useEffect(() => {
+    if (termOutputRef.current) {
+      termOutputRef.current.scrollTop = termOutputRef.current.scrollHeight;
+    }
+  }, [entries]);
+
+  const switchCase = (nextCase: CaseId) => {
+    setCaseId(nextCase);
+    setState(createInitialGameState(nextCase));
+    setEntries(makeWelcomeEntries(nextCase, lang));
+    setInput("");
+    setHistory([]);
+    setHistIdx(-1);
+    setShowEndingModal(false);
+    inputRef.current?.focus();
+  };
+
+  const runCommand = (rawCmd: string) => {
+    const trimmed = rawCmd.trim();
+    if (!trimmed) return;
+
+    const outcome = executeCommand(trimmed, state, lang);
+    tacticalAudio.playEffect(outcome.sound);
+    setState(outcome.nextState);
+    setHistory((prev) => [trimmed, ...prev.slice(0, 49)]);
+    setHistIdx(-1);
+    setInput("");
+
+    if (outcome.clearScreen) {
+      setEntries([]);
+    } else {
+      const id = `cmd-${Date.now()}-${Math.random().toString(16).slice(2, 6)}`;
+      setEntries((prev) => [
+        ...prev,
+        { id: `${id}-in`, kind: "command", cwd: state.cwd, commandText: trimmed, lines: [] },
+        ...(outcome.lines.length > 0 ? [{ id: `${id}-out`, kind: "output" as const, lines: outcome.lines }] : []),
+      ]);
+    }
+
+    if (outcome.nextState.ending && !state.ending) {
+      setTimeout(() => setShowEndingModal(true), 450);
+    }
+    inputRef.current?.focus();
+  };
+
+  const handleReset = () => {
+    setState(createInitialGameState(caseId));
+    setEntries(makeWelcomeEntries(caseId, lang));
+    setInput("");
+    setShowEndingModal(false);
+    inputRef.current?.focus();
+  };
+
+  const toggleMute = () => {
+    const next = !muted;
+    setMuted(next);
+    tacticalAudio.muted = next;
+  };
+
+  const toggleLang = () => {
+    const next: Lang = lang === "zh" ? "en" : "zh";
+    setLang(next);
+    if (entries.length === 1 && entries[0]?.id === "boot-banner") {
+      setEntries(makeWelcomeEntries(caseId, next));
+    }
+  };
+
+  const onKeyDown = (e: React.KeyboardEvent<HTMLInputElement>) => {
+    if (e.key === "Enter") {
+      e.preventDefault();
+      runCommand(input);
+    } else if (e.key === "Tab") {
+      e.preventDefault();
+      setInput((cur) => autocompleteInput(cur, state.cwd, caseId));
+    } else if (e.key === "ArrowUp") {
+      e.preventDefault();
+      if (history.length > 0) {
+        const nextIdx = Math.min(history.length - 1, histIdx + 1);
+        setHistIdx(nextIdx);
+        setInput(history[nextIdx] ?? "");
+      }
+    } else if (e.key === "ArrowDown") {
+      e.preventDefault();
+      if (histIdx <= 0) {
+        setHistIdx(-1);
+        setInput("");
+      } else {
+        const nextIdx = histIdx - 1;
+        setHistIdx(nextIdx);
+        setInput(history[nextIdx] ?? "");
+      }
+    } else if (e.key.length === 1) {
+      tacticalAudio.playKey();
+    }
+  };
+
+  const isQuarantined = state.quarantinedServices.includes(cfg.targetService);
+
+  return (
+    <div className="app-shell">
+      <div className="crt-overlay" />
+
+      {/* Top HUD */}
+      <header className="top-hud">
+        <div className="hud-brand">
+          <span className={`hud-dot ${isQuarantined ? "safe" : ""}`} />
+          <div>
+            <div className="hud-title">{cfg.hudTitle}</div>
+            <div className="hud-sub">{cfg.hudSub[lang]}</div>
+          </div>
+        </div>
+
+        <div className="hud-controls">
+          <div className="case-switcher" role="group" aria-label="Select Case">
+            <button
+              className={`case-tab ${caseId === "case01" ? "active" : ""}`}
+              onClick={() => switchCase("case01")}
+            >
+              {lang === "zh" ? "第 1 关" : "CASE 01"}
+            </button>
+            <button
+              className={`case-tab ${caseId === "case02" ? "active" : ""}`}
+              onClick={() => switchCase("case02")}
+            >
+              {lang === "zh" ? "第 2 关 · NEW" : "CASE 02 · NEW"}
+            </button>
+          </div>
+          <span className="hud-pill clock">{formatCaseClock(caseId, state.clockSeconds)} UTC</span>
+          <span className="hud-pill">
+            {lang === "zh" ? "证据" : "PINS"}: {state.evidence.length}/{cfg.evidenceCatalog.length}
+          </span>
+          {state.ending && (
+            <button className="hud-btn" style={{ borderColor: "#fbbf24", color: "#fbbf24" }} onClick={() => setShowEndingModal(true)}>
+              {lang === "zh" ? "查看结局" : "View Ending"}
+            </button>
+          )}
+          <button className="hud-btn" onClick={toggleLang}>
+            {lang === "zh" ? "EN" : "中文"}
+          </button>
+          <button className="hud-btn" onClick={toggleMute}>
+            {muted ? "SFX: OFF" : "SFX: ON"}
+          </button>
+          <button className="hud-btn" onClick={handleReset}>
+            RESET
+          </button>
+        </div>
+      </header>
+
+      {/* Main 3-Pane Tactical Grid */}
+      <main className="workspace-grid">
+        <Sidebar caseId={caseId} lang={lang} evidence={state.evidence} onQuickCommand={runCommand} />
+
+        <section className="panel" onClick={() => inputRef.current?.focus()}>
+          <div className="panel-header">
+            <span style={{ textTransform: "none" }}>
+              {cfg.hostPrompt}:{state.cwd}
+            </span>
+            <span>{lang === "zh" ? "Tab 自动补全 · ↑↓ 历史" : "TAB autocomplete · ↑↓ history"}</span>
+          </div>
+
+          <div className="terminal-output" ref={termOutputRef}>
+            {entries.map((entry) => {
+              if (entry.kind === "command") {
+                return (
+                  <div key={entry.id} className="term-cmd-row">
+                    {cfg.hostPrompt}:{entry.cwd}$ {entry.commandText}
+                  </div>
+                );
+              }
+              return (
+                <div key={entry.id}>
+                  {entry.lines.map((row, rIdx) => (
+                    <div key={rIdx} className="term-line">
+                      {row.map((sp, sIdx) => (
+                        <span key={sIdx} className={`tone-${sp.tone ?? "plain"}`}>
+                          {sp.text}
+                        </span>
+                      ))}
+                    </div>
+                  ))}
+                </div>
+              );
+            })}
+          </div>
+
+          <div className="terminal-input-bar">
+            <span className="prompt-prefix" style={{ paddingRight: 4 }}>
+              {cfg.hostPrompt}:{state.cwd}$
+            </span>
+            <input
+              ref={inputRef}
+              className="terminal-input"
+              value={input}
+              onChange={(e) => setInput(e.target.value)}
+              onKeyDown={onKeyDown}
+              placeholder={
+                lang === "zh"
+                  ? caseId === "case01"
+                    ? "输入命令（help / ls / netstat / hint）..."
+                    : "输入命令（verify-lock / probe-tools / hint）..."
+                  : caseId === "case01"
+                    ? "Enter command (help, ls, netstat, hint)..."
+                    : "Enter command (verify-lock, probe-tools, hint)..."
+              }
+              autoFocus
+              spellCheck={false}
+              autoComplete="off"
+            />
+          </div>
+        </section>
+
+        <NovaPanel caseId={caseId} lang={lang} mood={state.novaMood} messages={state.novaMessages} quarantined={isQuarantined} />
+      </main>
+
+      {showEndingModal && state.ending && (
+        <EndingModal
+          ending={state.ending}
+          state={state}
+          lang={lang}
+          onToggleLang={toggleLang}
+          onDismiss={() => setShowEndingModal(false)}
+          onRestart={handleReset}
+          onSwitchCase={switchCase}
+        />
+      )}
+    </div>
+  );
+};

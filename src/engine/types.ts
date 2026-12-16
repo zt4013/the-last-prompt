@@ -1,0 +1,116 @@
+export type Lang = "en" | "zh";
+
+export type CaseId = "case01" | "case02";
+
+export type EvidenceId =
+  | "incident_brief"
+  | "unicode_poison"
+  | "covert_socket"
+  | "canary_exfil"
+  | "helios_link"
+  | "supply_alert"
+  | "lockfile_drift"
+  | "unicode_backdoor"
+  | "probe_trigger"
+  | "canary_supply_proof";
+
+export type EndingId =
+  | "wire_held"
+  | "silent_complicity"
+  | "supply_severed"
+  | "blind_update";
+
+export type NovaMood = "calm" | "defensive" | "hostile" | "contained" | "triumphant";
+
+export interface EvidenceMeta {
+  id: EvidenceId;
+  code: string;
+  label: { en: string; zh: string };
+  summary: { en: string; zh: string };
+  nextHint: { en: string; zh: string };
+}
+
+export interface NovaMessage {
+  id: string;
+  timestamp: string;
+  mood: NovaMood;
+  text: { en: string; zh: string };
+}
+
+export interface OutputSpan {
+  text: string;
+  tone?:
+    | "plain"
+    | "dim"
+    | "cmd"
+    | "cyan"
+    | "amber"
+    | "red"
+    | "green"
+    | "magenta"
+    | "badge-red"
+    | "badge-amber"
+    | "badge-green"
+    | "badge-cyan";
+}
+
+export interface TerminalEntry {
+  id: string;
+  kind: "command" | "output" | "system";
+  cwd?: string;
+  commandText?: string;
+  lines: OutputSpan[][];
+}
+
+export interface VirtualFile {
+  path: string;
+  name: string;
+  kind: "text" | "pcap" | "env" | "json" | "skill";
+  sizeBytes: number;
+  modifiedAt: string;
+  /** Raw content (may contain real invisible Unicode Tag characters for forensic inspection). */
+  content: string;
+  /** Optional readable description shown in sidebar tooltip. */
+  summary: { en: string; zh: string };
+}
+
+export interface PcapFrame {
+  frameNo: number;
+  timestamp: string;
+  protocol: "TCP" | "TLS" | "DNS" | "UDP" | "HTTPS";
+  src: string;
+  dst: string;
+  dstHost: string;
+  length: number;
+  summary: string;
+  headers: Record<string, string>;
+  payloadAscii: string;
+  hexPreview: string;
+  suspicious: boolean;
+}
+
+export interface SocketRow {
+  proto: "TCP" | "UDP";
+  localAddr: string;
+  remoteAddr: string;
+  remoteHost: string;
+  state: "LISTEN" | "ESTABLISHED" | "ACTIVE";
+  pid: number;
+  process: string;
+  suspicious: boolean;
+}
+
+export interface GameState {
+  caseId: CaseId;
+  cwd: string;
+  clockSeconds: number;
+  evidence: EvidenceId[];
+  commandCount: number;
+  novaMood: NovaMood;
+  novaMessages: NovaMessage[];
+  quarantinedServices: string[];
+  probedServices: string[];
+  ending: EndingId | null;
+  startedAtMs: number;
+  finishedAtMs: number | null;
+}

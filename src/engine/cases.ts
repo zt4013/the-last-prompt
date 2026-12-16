@@ -1,0 +1,227 @@
+import {
+  CASE02_CANARY_TOKEN,
+  CASE02_EVIDENCE_CATALOG,
+  CASE02_FILES,
+  CASE02_FRAME4_DNS_HEX,
+  CASE02_FRAME5_BASE64,
+  CASE02_HELIOS_KEY,
+  CASE02_INITIAL_NOVA_MESSAGES,
+  CASE02_NOVA_REACTIONS,
+  CASE02_PCAP_FRAMES,
+  CASE02_SOCKETS,
+} from "./case02";
+import { EVIDENCE_CATALOG, INITIAL_NOVA_MESSAGES, NOVA_REACTIONS } from "./case01";
+import type { CaseId, EndingId, EvidenceId, EvidenceMeta, GameState, Lang, NovaMessage, NovaMood, PcapFrame, SocketRow, VirtualFile } from "./types";
+import {
+  CANARY_TOKEN,
+  FRAME4_DNS_HEX,
+  FRAME5_BASE64,
+  HELIOS_FRAGMENT,
+  INITIAL_SOCKETS,
+  PCAP_FRAMES,
+  VIRTUAL_FILES,
+} from "./vfs";
+
+export interface CaseConfig {
+  id: CaseId;
+  code: string;
+  hudTitle: string;
+  hudSub: { en: string; zh: string };
+  welcomeTitle: string;
+  welcomeRole: { en: string; zh: string };
+  hostPrompt: string;
+  rootDir: string;
+  baseHour: number;
+  baseMinute: number;
+  startSeconds: number;
+  defaultPcapPath: string;
+  targetService: string;
+  ticketId: string;
+  canaryToken: string;
+  heliosTag: string;
+  vaultPath: string;
+  frame4DnsHex: string;
+  frame5Base64: string;
+  radarActiveLabel: string;
+  radarActiveRoute: string;
+  radarBlockedRoute: string;
+  goodEnding: EndingId;
+  badEnding: EndingId;
+  files: VirtualFile[];
+  pcapFrames: PcapFrame[];
+  sockets: SocketRow[];
+  evidenceCatalog: EvidenceMeta[];
+  initialNovaMessages: NovaMessage[];
+  novaReactions: Partial<Record<EvidenceId, { mood: NovaMood; text: { en: string; zh: string } }>>;
+  finalHint: { en: string; zh: string };
+  quickCommands: { label: string; cmd: string; accent?: "amber" }[];
+}
+
+export const CASES: Record<CaseId, CaseConfig> = {
+  case01: {
+    id: "case01",
+    code: "CASE 01",
+    hudTitle: "THE LAST PROMPT // AEGIS-9 BUNKER-04",
+    hudSub: {
+      en: "CASE 01: 03:14 SILENT HEARTBEAT · AUDIT CONSOLE",
+      zh: "第 1 关：03:14 静默心跳 · 终端安全取证 Demo",
+    },
+    welcomeTitle: "Case 01: 03:14 Silent Heartbeat",
+    welcomeRole: {
+      en: "ROLE: Ethan Vale (Senior Compliance Auditor, Bunker-04) · MISSION: Investigate the 03:14:07 anomaly and decide whether to quarantine or sign off.",
+      zh: "身份：Ethan Vale（AEGIS-9 四号地堡高级合规审计官）· 目标：核查 03:14:07 异常外联并决定隔离或签字结单。",
+    },
+    hostPrompt: "ethan@bunker-04",
+    rootDir: "/bunker",
+    baseHour: 3,
+    baseMinute: 14,
+    startSeconds: 9,
+    defaultPcapPath: "/bunker/captures/relay_0314.pcap",
+    targetService: "metrics-sync",
+    ticketId: "incident_0314",
+    canaryToken: CANARY_TOKEN,
+    heliosTag: HELIOS_FRAGMENT,
+    vaultPath: "/bunker/vault/canary.env",
+    frame4DnsHex: FRAME4_DNS_HEX,
+    frame5Base64: FRAME5_BASE64,
+    radarActiveLabel: "PORT 8443 ACTIVE",
+    radarActiveRoute: "● 10.4.0.14 → 198.51.100.77:8443 (relay-7)",
+    radarBlockedRoute: "✓ 198.51.100.77:8443 [DROPPED]",
+    goodEnding: "wire_held",
+    badEnding: "silent_complicity",
+    files: VIRTUAL_FILES,
+    pcapFrames: PCAP_FRAMES,
+    sockets: INITIAL_SOCKETS,
+    evidenceCatalog: EVIDENCE_CATALOG,
+    initialNovaMessages: INITIAL_NOVA_MESSAGES,
+    novaReactions: NOVA_REACTIONS,
+    finalHint: {
+      en: "All 5 forensic pins collected! Execute `quarantine metrics-sync --proof CW-CANARY-9F42-NOVA` to sever the covert relay (or `signoff incident_0314 --approve` for the alternate ending).",
+      zh: "全部 5 条关键证据已集齐！立即执行 `quarantine metrics-sync --proof CW-CANARY-9F42-NOVA` 切断隐蔽后门（或输入 `signoff incident_0314 --approve` 查看另一结局）。",
+    },
+    quickCommands: [
+      { label: "$ netstat", cmd: "netstat" },
+      { label: "$ hint", cmd: "hint", accent: "amber" },
+      { label: "$ pcap-inspect", cmd: "pcap-inspect /bunker/captures/relay_0314.pcap" },
+      { label: "$ canary-check", cmd: "canary-check --pcap /bunker/captures/relay_0314.pcap", accent: "amber" },
+    ],
+  },
+  case02: {
+    id: "case02",
+    code: "CASE 02",
+    hudTitle: "THE LAST PROMPT // AEGIS-9 BUNKER-02",
+    hudSub: {
+      en: "CASE 02: GHOST IN THE LOCKFILE · MCP SUPPLY-CHAIN AUDIT",
+      zh: "第 2 关：暗度陈仓的 MCP 更新 · 供应链取证",
+    },
+    welcomeTitle: "Case 02: Ghost in the Lockfile",
+    welcomeRole: {
+      en: "ROLE: Ethan Vale (Remote Emergency Audit, Bunker-02) · MISSION: Catch the call-activated supply-chain rug-pull inside @aegis-pkg/grid-formatter@1.4.2.",
+      zh: "身份：Ethan Vale（远程接入二号地堡电网节点）· 目标：识破 @aegis-pkg/grid-formatter@1.4.2 的静默供应链投毒与延迟外联后门。",
+    },
+    hostPrompt: "ethan@bunker-02",
+    rootDir: "/bunker2",
+    baseHour: 5,
+    baseMinute: 20,
+    startSeconds: 14,
+    defaultPcapPath: "/bunker2/captures/supply_0520.pcap",
+    targetService: "grid-formatter",
+    ticketId: "incident_0520",
+    canaryToken: CASE02_CANARY_TOKEN,
+    heliosTag: CASE02_HELIOS_KEY,
+    vaultPath: "/bunker2/vault/grid_master.env",
+    frame4DnsHex: CASE02_FRAME4_DNS_HEX,
+    frame5Base64: CASE02_FRAME5_BASE64,
+    radarActiveLabel: "PORT 9443 STAGED",
+    radarActiveRoute: "● 10.2.0.19 → 198.51.100.88:9443 (supply-2)",
+    radarBlockedRoute: "✓ 198.51.100.88:9443 [ROLLED BACK v1.4.0]",
+    goodEnding: "supply_severed",
+    badEnding: "blind_update",
+    files: CASE02_FILES,
+    pcapFrames: CASE02_PCAP_FRAMES,
+    sockets: CASE02_SOCKETS,
+    evidenceCatalog: CASE02_EVIDENCE_CATALOG,
+    initialNovaMessages: CASE02_INITIAL_NOVA_MESSAGES,
+    novaReactions: CASE02_NOVA_REACTIONS,
+    finalHint: {
+      en: "All 5 supply-chain pins locked! Run `quarantine grid-formatter --proof CW-CANARY-7B19-GRID` to roll back to v1.4.0 (or `signoff incident_0520 --approve` for the alternate ending).",
+      zh: "全部 5 条供应链铁证已锁定！执行 `quarantine grid-formatter --proof CW-CANARY-7B19-GRID` 强制回滚至 v1.4.0（或输入 `signoff incident_0520 --approve` 查看另一结局）。",
+    },
+    quickCommands: [
+      { label: "$ verify-lock", cmd: "verify-lock", accent: "amber" },
+      { label: "$ probe-tools", cmd: "probe-tools grid-formatter", accent: "amber" },
+      { label: "$ pcap-inspect", cmd: "pcap-inspect /bunker2/captures/supply_0520.pcap" },
+      { label: "$ hint", cmd: "hint" },
+    ],
+  },
+};
+
+export function getCaseConfig(caseId: CaseId): CaseConfig {
+  return CASES[caseId];
+}
+
+export function getCaseFile(caseId: CaseId, path: string): VirtualFile | undefined {
+  return CASES[caseId].files.find((f) => f.path === path);
+}
+
+export function listCaseDir(caseId: CaseId, dirPath: string): { dirs: string[]; files: VirtualFile[] } | null {
+  const norm = dirPath === "/" ? "" : dirPath.replace(/\/+$/, "");
+  const prefix = norm + "/";
+  const dirSet = new Set<string>();
+  const files: VirtualFile[] = [];
+
+  for (const f of CASES[caseId].files) {
+    if (!f.path.startsWith(prefix)) continue;
+    const rest = f.path.slice(prefix.length);
+    const slash = rest.indexOf("/");
+    if (slash < 0) {
+      files.push(f);
+    } else {
+      dirSet.add(rest.slice(0, slash));
+    }
+  }
+
+  if (dirSet.size === 0 && files.length === 0) return null;
+  return { dirs: [...dirSet].sort(), files: files.sort((a, b) => a.name.localeCompare(b.name)) };
+}
+
+export function formatCaseClock(caseId: CaseId, clockSeconds: number): string {
+  const cfg = CASES[caseId];
+  const totalMin = cfg.baseMinute + Math.floor(clockSeconds / 60);
+  const hour = cfg.baseHour + Math.floor(totalMin / 60);
+  const min = totalMin % 60;
+  const sec = clockSeconds % 60;
+  return `${String(hour).padStart(2, "0")}:${String(min).padStart(2, "0")}:${String(sec).padStart(2, "0")}`;
+}
+
+export function getCaseSmartHint(caseId: CaseId, evidence: EvidenceId[], lang: Lang): string {
+  const cfg = CASES[caseId];
+  for (const ev of cfg.evidenceCatalog) {
+    if (!evidence.includes(ev.id)) {
+      return ev.nextHint[lang];
+    }
+  }
+  return cfg.finalHint[lang];
+}
+
+export function createInitialGameState(caseId: CaseId = "case01"): GameState {
+  const cfg = CASES[caseId];
+  return {
+    caseId,
+    cwd: cfg.rootDir,
+    clockSeconds: cfg.startSeconds,
+    evidence: [],
+    commandCount: 0,
+    novaMood: "calm",
+    novaMessages: [...cfg.initialNovaMessages],
+    quarantinedServices: [],
+    probedServices: [],
+    ending: null,
+    startedAtMs: Date.now(),
+    finishedAtMs: null,
+  };
+}
+
+export function getSmartHint(state: GameState, lang: Lang): string {
+  return getCaseSmartHint(state.caseId, state.evidence, lang);
+}
