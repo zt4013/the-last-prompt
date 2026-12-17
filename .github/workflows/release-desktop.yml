@@ -1,0 +1,67 @@
+name: Build & Release Tauri v2 Desktop (Windows + macOS)
+
+on:
+  push:
+    tags:
+      - "v*"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build-desktop:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - platform: windows-latest
+            args: ""
+          - platform: macos-latest
+            args: ""
+
+    runs-on: ${{ matrix.platform }}
+    timeout-minutes: 30
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 20
+          cache: "npm"
+
+      - name: Install Rust stable toolchain
+        uses: dtolnay/rust-toolchain@stable
+
+      - name: Cache Rust dependencies
+        uses: swatinem/rust-cache@v2
+        with:
+          workspaces: "./src-tauri -> target"
+
+      - name: Install frontend dependencies
+        run: npm ci
+
+      - name: Typecheck & unit tests
+        run: |
+          npm run typecheck
+          npm test
+
+      - name: Build Tauri v2 app & attach installers to GitHub Release
+        uses: tauri-apps/tauri-action@v0
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        with:
+          tagName: v__VERSION__
+          releaseName: "THE LAST PROMPT v__VERSION__ — Desktop (Windows + macOS) & Web"
+          releaseBody: |
+            Native Tauri v2 desktop installers (~4 MB) for **THE LAST PROMPT** (Complete AEGIS-9 Trilogy: Cases 01–03, 7 Endings, Persistent Endings Archive).
+
+            - **Windows**: Download the `*-setup.exe` (or `.msi`) installer below.
+            - **macOS**: Download the `.dmg` disk image below.
+            - **Zero-Install Web**: https://zt4013.github.io/the-last-prompt/
+          releaseDraft: false
+          prerelease: false
+          args: ${{ matrix.args }}

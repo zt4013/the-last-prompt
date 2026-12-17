@@ -16,6 +16,7 @@ import {
 } from "../src/engine/case03";
 import { autocompleteInput, executeCommand } from "../src/engine/commands";
 import { createInitialGameState } from "../src/engine/narrative";
+import { ALL_ENDINGS, clearUnlockedEndings, loadUnlockedEndings, recordUnlockedEnding } from "../src/engine/progress";
 import { CANARY_TOKEN, FRAME4_DNS_HEX, FRAME5_BASE64, HELIOS_FRAGMENT } from "../src/engine/vfs";
 
 function textOf(lines: { text: string }[][]): string {
@@ -320,5 +321,26 @@ describe("THE LAST PROMPT — Case 03 PKI Root of Trust finale", () => {
     expect(autocompleteInput("cert-inspect pki/mir", "/bunker1", "case03")).toBe(
       "cert-inspect /bunker1/pki/mirror-int-02.pem",
     );
+  });
+
+  it("tracks and persists unlocked endings across all 7 endings safely", () => {
+    expect(ALL_ENDINGS).toHaveLength(7);
+    const store = new Map<string, string>();
+    Object.defineProperty(globalThis, "localStorage", {
+      value: {
+        getItem: (k: string) => store.get(k) ?? null,
+        setItem: (k: string, v: string) => store.set(k, v),
+        removeItem: (k: string) => store.delete(k),
+      },
+      configurable: true,
+    });
+
+    expect(loadUnlockedEndings()).toEqual([]);
+    expect(recordUnlockedEnding("wire_held")).toEqual(["wire_held"]);
+    expect(recordUnlockedEnding("wire_held")).toEqual(["wire_held"]); // deduplicated
+    expect(recordUnlockedEnding("aligned_reset")).toEqual(["wire_held", "aligned_reset"]);
+    expect(loadUnlockedEndings()).toEqual(["wire_held", "aligned_reset"]);
+    expect(clearUnlockedEndings()).toEqual([]);
+    expect(loadUnlockedEndings()).toEqual([]);
   });
 });

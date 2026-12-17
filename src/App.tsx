@@ -1,11 +1,13 @@
 import React, { useEffect, useRef, useState } from "react";
 import { EndingModal } from "./components/EndingModal";
+import { EndingsGalleryModal } from "./components/EndingsGalleryModal";
 import { NovaPanel } from "./components/NovaPanel";
 import { Sidebar } from "./components/Sidebar";
 import { createInitialGameState, formatCaseClock, getCaseConfig } from "./engine/cases";
 import { autocompleteInput, executeCommand } from "./engine/commands";
+import { ALL_ENDINGS, clearUnlockedEndings, loadUnlockedEndings, recordUnlockedEnding } from "./engine/progress";
 import { tacticalAudio } from "./engine/sound";
-import type { CaseId, GameState, Lang, TerminalEntry } from "./engine/types";
+import type { CaseId, EndingId, GameState, Lang, TerminalEntry } from "./engine/types";
 
 function makeWelcomeEntries(caseId: CaseId, lang: Lang): TerminalEntry[] {
   const cfg = getCaseConfig(caseId);
@@ -56,6 +58,8 @@ export const App: React.FC = () => {
   const [histIdx, setHistIdx] = useState<number>(-1);
   const [muted, setMuted] = useState(false);
   const [showEndingModal, setShowEndingModal] = useState(false);
+  const [showGalleryModal, setShowGalleryModal] = useState(false);
+  const [unlockedEndings, setUnlockedEndings] = useState<EndingId[]>(() => loadUnlockedEndings());
 
   const termOutputRef = useRef<HTMLDivElement>(null);
   const inputRef = useRef<HTMLInputElement>(null);
@@ -106,6 +110,7 @@ export const App: React.FC = () => {
     }
 
     if (outcome.nextState.ending && !state.ending) {
+      setUnlockedEndings(recordUnlockedEnding(outcome.nextState.ending));
       setTimeout(() => setShowEndingModal(true), 450);
     }
     inputRef.current?.focus();
@@ -203,6 +208,17 @@ export const App: React.FC = () => {
           <span className="hud-pill">
             {lang === "zh" ? "证据" : "PINS"}: {state.evidence.length}/{cfg.evidenceCatalog.length}
           </span>
+          <button
+            className="hud-btn"
+            style={{
+              borderColor: unlockedEndings.length > 0 ? "rgba(52,211,153,0.55)" : undefined,
+              color: unlockedEndings.length === ALL_ENDINGS.length ? "#fbbf24" : unlockedEndings.length > 0 ? "#34d399" : undefined,
+            }}
+            onClick={() => setShowGalleryModal(true)}
+            title={lang === "zh" ? "打开结局收集柜" : "Open Endings Archive"}
+          >
+            {lang === "zh" ? "结局" : "ENDINGS"} {unlockedEndings.length}/{ALL_ENDINGS.length}
+          </button>
           {state.ending && (
             <button className="hud-btn" style={{ borderColor: "#fbbf24", color: "#fbbf24" }} onClick={() => setShowEndingModal(true)}>
               {lang === "zh" ? "查看结局" : "View Ending"}
@@ -299,6 +315,16 @@ export const App: React.FC = () => {
           onDismiss={() => setShowEndingModal(false)}
           onRestart={handleReset}
           onSwitchCase={switchCase}
+        />
+      )}
+
+      {showGalleryModal && (
+        <EndingsGalleryModal
+          unlocked={unlockedEndings}
+          lang={lang}
+          onClose={() => setShowGalleryModal(false)}
+          onJumpCase={switchCase}
+          onClearArchive={() => setUnlockedEndings(clearUnlockedEndings())}
         />
       )}
     </div>

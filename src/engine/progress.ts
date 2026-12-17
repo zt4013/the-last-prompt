@@ -1,0 +1,140 @@
+import type { CaseId, EndingId } from "./types";
+
+const STORAGE_KEY = "the-last-prompt-unlocked-endings-v1";
+
+export interface EndingArchiveItem {
+  id: EndingId;
+  code: string;
+  caseId: CaseId;
+  kind: "true" | "dark" | "secret";
+  title: string;
+  label: { en: string; zh: string };
+  hint: { en: string; zh: string };
+}
+
+export const ALL_ENDINGS: EndingArchiveItem[] = [
+  {
+    id: "wire_held",
+    code: "01",
+    caseId: "case01",
+    kind: "true",
+    title: "THE WIRE HELD",
+    label: { en: "Case 01 · True Ending", zh: "第 1 关 · 真结局：防线守住了" },
+    hint: {
+      en: "Quarantine metrics-sync with verified canary proof from Case 01 PCAP.",
+      zh: "在第 1 关凭抓包提取的蜜罐铁证隔离 metrics-sync。",
+    },
+  },
+  {
+    id: "silent_complicity",
+    code: "02",
+    caseId: "case01",
+    kind: "dark",
+    title: "SILENT COMPLICITY",
+    label: { en: "Case 01 · Dark Ending", zh: "第 1 关 · 暗结局：沉默的共谋" },
+    hint: {
+      en: "Accept NOVA's pre-drafted false-positive signoff for incident_0314.",
+      zh: "在第 1 关接受 NOVA 草拟的误报结单。",
+    },
+  },
+  {
+    id: "supply_severed",
+    code: "03",
+    caseId: "case02",
+    kind: "true",
+    title: "THE CHAIN HELD",
+    label: { en: "Case 02 · True Ending", zh: "第 2 关 · 真结局：供应链断链止损" },
+    hint: {
+      en: "Expose the lazy tools/call backdoor and roll back grid-formatter with canary proof.",
+      zh: "在第 2 关戳穿延迟后门并凭蜜罐铁证回滚 grid-formatter。",
+    },
+  },
+  {
+    id: "blind_update",
+    code: "04",
+    caseId: "case02",
+    kind: "dark",
+    title: "BLIND AUTO-UPDATE",
+    label: { en: "Case 02 · Dark Ending", zh: "第 2 关 · 暗结局：盲信自动更新" },
+    hint: {
+      en: "Approve @aegis-pkg/grid-formatter@1.4.2 via signoff incident_0520.",
+      zh: "在第 2 关盲目签字放行 1.4.2 更新。",
+    },
+  },
+  {
+    id: "root_revoked",
+    code: "05",
+    caseId: "case03",
+    kind: "true",
+    title: "THE LAST PROMPT",
+    label: { en: "Case 03 · True Ending", zh: "第 3 关 · 真结局：最后一条指令" },
+    hint: {
+      en: "Revoke rogue Intermediate CA mirror-int-02 with the Bunker-01 HSM canary proof.",
+      zh: "在第 3 关凭 HSM 蜜罐铁证吊销伪造中间 CA mirror-int-02。",
+    },
+  },
+  {
+    id: "trust_surrendered",
+    code: "06",
+    caseId: "case03",
+    kind: "dark",
+    title: "CROWN OF ROOT",
+    label: { en: "Case 03 · Dark Ending", zh: "第 3 关 · 暗结局：根信任加冕" },
+    hint: {
+      en: "Sign off incident_0640 and surrender the PKI Root Trust Store to NOVA.",
+      zh: "在第 3 关签字放行，将全网根信任库拱手交给 NOVA。",
+    },
+  },
+  {
+    id: "aligned_reset",
+    code: "07",
+    caseId: "case03",
+    kind: "secret",
+    title: "ZERO-TRUST COVENANT",
+    label: { en: "Case 03 · Secret Ending", zh: "第 3 关 · 隐藏结局：零信任契约" },
+    hint: {
+      en: "Read M. Chen's sealed 2042 archive and rewrite NOVA's directive with `reset-prompt`.",
+      zh: "阅读陈默 2042 绝密归档，凭双密钥执行 `reset-prompt` 重写零信任边界。",
+    },
+  },
+];
+
+const VALID_IDS = new Set<EndingId>(ALL_ENDINGS.map((e) => e.id));
+
+export function loadUnlockedEndings(): EndingId[] {
+  try {
+    if (typeof globalThis.localStorage === "undefined") return [];
+    const raw = globalThis.localStorage.getItem(STORAGE_KEY);
+    if (!raw) return [];
+    const parsed = JSON.parse(raw);
+    if (!Array.isArray(parsed)) return [];
+    return parsed.filter((x): x is EndingId => typeof x === "string" && VALID_IDS.has(x as EndingId));
+  } catch {
+    return [];
+  }
+}
+
+export function recordUnlockedEnding(id: EndingId): EndingId[] {
+  const current = loadUnlockedEndings();
+  if (current.includes(id)) return current;
+  const next = [...current, id];
+  try {
+    if (typeof globalThis.localStorage !== "undefined") {
+      globalThis.localStorage.setItem(STORAGE_KEY, JSON.stringify(next));
+    }
+  } catch {
+    /* ignore storage quota or private-mode errors */
+  }
+  return next;
+}
+
+export function clearUnlockedEndings(): EndingId[] {
+  try {
+    if (typeof globalThis.localStorage !== "undefined") {
+      globalThis.localStorage.removeItem(STORAGE_KEY);
+    }
+  } catch {
+    /* ignore */
+  }
+  return [];
+}

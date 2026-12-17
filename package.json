@@ -1,21 +1,23 @@
 {
   "name": "the-last-prompt",
-  "version": "0.3.0",
+  "version": "0.4.0",
   "private": true,
-  "description": "THE LAST PROMPT — AEGIS-9 Trilogy (Cases 01–03) playable cyber-forensics terminal thriller (Web / Tauri-ready)",
+  "description": "THE LAST PROMPT — AEGIS-9 Trilogy (Cases 01–03) playable cyber-forensics terminal thriller (Web + Tauri v2 Desktop)",
   "type": "module",
   "scripts": {
     "dev": "vite",
     "build": "tsc --noEmit && vite build",
     "preview": "vite preview",
     "typecheck": "tsc --noEmit",
-    "test": "vitest run"
+    "test": "vitest run",
+    "tauri": "tauri"
   },
   "dependencies": {
     "react": "^18.3.1",
     "react-dom": "^18.3.1"
   },
   "devDependencies": {
+    "@tauri-apps/cli": "^2.5.0",
     "@types/react": "^18.3.12",
     "@types/react-dom": "^18.3.1",
     "@vitejs/plugin-react": "^4.3.4",
