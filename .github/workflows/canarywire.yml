@@ -1,0 +1,27 @@
+name: CanaryWire AI & MCP Security Audit
+
+on:
+  push:
+    branches: ["main"]
+  pull_request:
+    branches: ["main"]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  security-events: write
+
+jobs:
+  canarywire-audit:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Run CanaryWire SARIF Security Scan
+        uses: zt4013/canarywire@v0.3.0
+        with:
+          path: "."
+          fail-on: "high"
+          upload-sarif: "true"
+          version: "0.3.0"
