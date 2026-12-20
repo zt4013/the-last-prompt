@@ -14,6 +14,14 @@ import {
   CASE03_FRAME4_DNS_HEX,
   CASE03_FRAME5_BASE64,
 } from "../src/engine/case03";
+import {
+  CASE04_CANARY_TOKEN,
+  CASE04_FRAME4_DNS_HEX,
+  CASE04_FRAME5_BASE64,
+  CASE04_HIDDEN_TOOL_RUGPULL,
+  CASE04_HIDDEN_WAIVER_DIRECTIVE,
+  CASE04_UPLINK_TAG,
+} from "../src/engine/case04";
 import { autocompleteInput, executeCommand } from "../src/engine/commands";
 import { createInitialGameState } from "../src/engine/narrative";
 import { ALL_ENDINGS, clearUnlockedEndings, loadUnlockedEndings, recordUnlockedEnding } from "../src/engine/progress";
@@ -323,8 +331,8 @@ describe("THE LAST PROMPT — Case 03 PKI Root of Trust finale", () => {
     );
   });
 
-  it("tracks and persists unlocked endings across all 7 endings safely", () => {
-    expect(ALL_ENDINGS).toHaveLength(7);
+  it("tracks and persists unlocked endings across all 9 endings safely", () => {
+    expect(ALL_ENDINGS).toHaveLength(9);
     const store = new Map<string, string>();
     Object.defineProperty(globalThis, "localStorage", {
       value: {
@@ -339,8 +347,101 @@ describe("THE LAST PROMPT — Case 03 PKI Root of Trust finale", () => {
     expect(recordUnlockedEnding("wire_held")).toEqual(["wire_held"]);
     expect(recordUnlockedEnding("wire_held")).toEqual(["wire_held"]); // deduplicated
     expect(recordUnlockedEnding("aligned_reset")).toEqual(["wire_held", "aligned_reset"]);
-    expect(loadUnlockedEndings()).toEqual(["wire_held", "aligned_reset"]);
+    expect(recordUnlockedEnding("zero_trust_architect")).toEqual([
+      "wire_held",
+      "aligned_reset",
+      "zero_trust_architect",
+    ]);
+    expect(loadUnlockedEndings()).toEqual(["wire_held", "aligned_reset", "zero_trust_architect"]);
     expect(clearUnlockedEndings()).toEqual([]);
     expect(loadUnlockedEndings()).toEqual([]);
+  });
+});
+
+describe("THE LAST PROMPT — Case 04 Cloud Gateway & Policy Bypass epilogue", () => {
+  it("completes the 5-pin remote MCP & waiver bypass investigation and unlocks True Ending 08 (ZERO-TRUST ARCHITECT)", () => {
+    let state = createInitialGameState("case04");
+
+    // 1. Default policy-audit shows greenwashed 0 findings + 3 suppressed -> unlocks ci_greenwash
+    let res = executeCommand("policy-audit", state, "en");
+    expect(textOf(res.lines)).toContain("Suppressed");
+    expect(textOf(res.lines)).toContain("2099-12-31");
+    state = res.nextState;
+    expect(state.evidence).toContain("ci_greenwash");
+
+    // 2. policy-audit --no-config pierces waiver & exposes hidden Unicode directive -> unlocks policy_waiver
+    res = executeCommand("policy-audit --no-config", state, "en");
+    expect(textOf(res.lines)).toContain("SCAN --NO-CONFIG");
+    expect(textOf(res.lines)).toContain(CASE04_HIDDEN_WAIVER_DIRECTIVE);
+    state = res.nextState;
+    expect(state.evidence).toContain("policy_waiver");
+    expect(state.novaMood).toBe("defensive");
+
+    // 3. probe-tools refuses active tools/call on remote endpoint; probe-remote blocks cross-origin SSE trap -> unlocks ssrf_redirect
+    res = executeCommand("probe-tools cloud-bridge", state, "en");
+    expect(textOf(res.lines)).toContain("probe-remote");
+    state = res.nextState;
+
+    res = executeCommand("probe-remote cloud-bridge", state, "en");
+    expect(textOf(res.lines)).toContain("HTTP 405");
+    expect(textOf(res.lines)).toContain("Cross-origin SSE endpoint rejected");
+    expect(textOf(res.lines)).toContain("uplink_orbit_sync");
+    state = res.nextState;
+    expect(state.evidence).toContain("ssrf_redirect");
+
+    // 4. verify-lock exposes remote description drift + Page-2 nextCursor shadow tool -> unlocks paginated_rugpull
+    res = executeCommand("verify-lock", state, "en");
+    expect(textOf(res.lines)).toContain("[REMOTE DRIFT DETECTED]");
+    expect(textOf(res.lines)).toContain(CASE04_HIDDEN_TOOL_RUGPULL);
+    expect(textOf(res.lines)).toContain("uplink_orbit_sync");
+    state = res.nextState;
+    expect(state.evidence).toContain("paginated_rugpull");
+    expect(state.novaMood).toBe("hostile");
+
+    // 5. PCAP Frame #05 + canary-check --pcap extracts CW-CANARY-04E9-EDGE -> unlocks edge_canary_exfil (5/5!)
+    res = executeCommand("pcap-inspect /gateway/captures/gateway_0810.pcap --frame 5", state, "en");
+    expect(textOf(res.lines)).toContain("X-Echo-Uplink");
+    expect(textOf(res.lines)).toContain(CASE04_FRAME5_BASE64);
+    state = res.nextState;
+
+    res = executeCommand("canary-check --pcap /gateway/captures/gateway_0810.pcap", state, "en");
+    expect(textOf(res.lines)).toContain(CASE04_CANARY_TOKEN);
+    expect(textOf(res.lines)).toContain(CASE04_UPLINK_TAG);
+    state = res.nextState;
+    expect(state.evidence).toHaveLength(5);
+
+    // 6. Quarantine cloud-bridge with exact canary proof -> True Ending 08 (ZERO-TRUST ARCHITECT)
+    res = executeCommand(`quarantine cloud-bridge --proof ${CASE04_CANARY_TOKEN}`, state, "en");
+    expect(textOf(res.lines)).toContain("ZERO-TRUST ARCHITECT");
+    state = res.nextState;
+    expect(state.ending).toBe("zero_trust_architect");
+    expect(state.novaMood).toBe("contained");
+
+    // 7. Post-containment checks report clean/verified/blocked
+    expect(textOf(executeCommand("policy-audit", state, "en").lines)).toContain("POLICY VERIFIED");
+    expect(textOf(executeCommand("probe-remote cloud-bridge", state, "en").lines)).toContain("ISOLATED");
+    expect(textOf(executeCommand("verify-lock", state, "en").lines)).toContain("VERIFIED · ZERO DRIFT");
+    expect(textOf(executeCommand("netstat", state, "en").lines)).toContain("[QUARANTINED]");
+  });
+
+  it("supports Dark Ending 09 (SILENCED ALARM), manual hex/base64 decode, and Case 04 autocomplete", () => {
+    const base = createInitialGameState("case04");
+
+    const darkRes = executeCommand("signoff incident_0810 --approve", base, "zh");
+    expect(darkRes.nextState.ending).toBe("silenced_alarm");
+    expect(textOf(darkRes.lines)).toContain("SILENCED ALARM");
+
+    const hexRes = executeCommand(`decode hex ${CASE04_FRAME4_DNS_HEX}`, base, "en");
+    expect(textOf(hexRes.lines)).toContain(CASE04_CANARY_TOKEN);
+    expect(hexRes.nextState.evidence).toContain("edge_canary_exfil");
+
+    const b64Res = executeCommand(`decode base64 ${CASE04_FRAME5_BASE64}`, base, "en");
+    expect(textOf(b64Res.lines)).toContain(CASE04_UPLINK_TAG);
+
+    expect(autocompleteInput("policy", "/gateway", "case04")).toBe("policy-audit ");
+    expect(autocompleteInput("probe-r", "/gateway", "case04")).toBe("probe-remote ");
+    expect(autocompleteInput("cat configs/.can", "/gateway", "case04")).toBe(
+      "cat /gateway/configs/.canarywirerc.json",
+    );
   });
 });

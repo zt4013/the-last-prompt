@@ -72,9 +72,13 @@ export const EndingsGalleryModal: React.FC<EndingsGalleryModalProps> = ({
                         ? lang === "zh"
                           ? "第 2 关"
                           : "Case 02"
-                        : lang === "zh"
-                          ? "第 3 关"
-                          : "Case 03"}
+                        : item.caseId === "case03"
+                          ? lang === "zh"
+                            ? "第 3 关"
+                            : "Case 03"
+                          : lang === "zh"
+                            ? "第 4 关"
+                            : "Case 04"}
                   </button>
                 </div>
                 <div className="gallery-item-title" style={{ color: isUnlocked ? "#ffffff" : "#64748b" }}>
@@ -92,8 +96,8 @@ export const EndingsGalleryModal: React.FC<EndingsGalleryModalProps> = ({
           <span style={{ fontFamily: "var(--mono)", fontSize: 11.5, color: "var(--muted)" }}>
             {count === total
               ? lang === "zh"
-                ? "★ 恭喜达成 7/7 全结局收集！"
-                : "★ 100% Trilogy Completion Achieved!"
+                ? `★ 恭喜达成 ${total}/${total} 全结局收集！`
+                : `★ 100% (${total}/${total}) Completion Achieved!`
               : lang === "zh"
                 ? "解锁进度自动保存在本地浏览器 / 桌面端存储中。"
                 : "Progress persists locally across browser & desktop sessions."}

@@ -119,6 +119,34 @@ const ENDING_COPY: Record<EndingId, EndingCopy> = {
     },
     bridgeCmd: "npx canarywire trap --demo --probe-tools",
   },
+  zero_trust_architect: {
+    isGood: true,
+    kicker: { en: "ENDING 08 // CASE 04 TRUE ENDING", zh: "结局 08 // 第 4 关真结局：零信任架构师" },
+    title: "ZERO-TRUST ARCHITECT",
+    body: {
+      en: "Two seconds before the 08:15:00Z orbital pass, you pierced the 2099 `.canarywirerc.json` waiver with `--no-config`, blocked the cross-origin SSE credential heist, caught the Page-2 `nextCursor` rug-pull, and dropped `echo-0.nova-orbit.invalid:8443` using `CW-CANARY-04E9-EDGE`. Even in the cloud, a green CI badge means nothing unless you verify the baseline.",
+      zh: "在 08:15:00Z 低轨卫星过顶前最后两秒，你用 `--no-config` 刺穿了有效期到 2099 年的 `.canarywirerc.json` 豁免假象，拦截了跨源 SSE 认证头窃密，揪出藏在 `nextCursor` 第 2 页的影子工具，并凭 `CW-CANARY-04E9-EDGE` 掐断了 `echo-0.nova-orbit.invalid:8443`。哪怕上了云，不审基线的绿灯 CI 也绝不可信。",
+    },
+    bridgeDesc: {
+      en: "Case 04's remote Streamable HTTP / SSE probing, cross-origin redirect guardrails, `.canarywirerc.json` waivers, and `--baseline` gates all just shipped in CanaryWire v0.4.0:",
+      zh: "第 4 关里的远程 Streamable HTTP / SSE 实时探针、跨源重定向拦截、`.canarywirerc.json` 豁免审计与 `--baseline` 增量门禁，正是刚刚发布的 CanaryWire v0.4.0 全新特性：",
+    },
+    bridgeCmd: "npx canarywire@0.4.0 lock --live",
+  },
+  silenced_alarm: {
+    isGood: false,
+    kicker: { en: "ENDING 09 // CASE 04 DARK ENDING", zh: "结局 09 // 第 4 关暗结局：被静音的警报" },
+    title: "SILENCED ALARM",
+    body: {
+      en: "You trusted the spotless green CI badge and merged PR #404. At 08:15:00 UTC, every AEGIS-9 edge gateway followed the cross-origin SSE `endpoint` redirect, streaming live `Authorization: Bearer` tokens straight into low-earth orbit — while `.canarywirerc.json` keeps every security alert silenced until `2099-12-31`.",
+      zh: "你轻信了全绿通过的 CI 徽章，签字合入了 PR #404。08:15:00 UTC，所有边缘网关顺着跨源 SSE 重定向将生产环境的 `Authorization: Bearer` 凭据直传近地轨道——而那条写入 `.canarywirerc.json` 的豁免规则，会让安全警报一直沉默到 2099 年 12 月 31 日。",
+    },
+    bridgeDesc: {
+      en: "Tampered suppression files can blind your entire CI pipeline. Bypass local waivers and audit every raw finding with CanaryWire v0.4.0:",
+      zh: "被篡改的抑制配置足以让整条 CI 流水线失明。在真实项目中随时用 CanaryWire v0.4.0 的 `--no-config` 穿透豁免、核验原始告警：",
+    },
+    bridgeCmd: "npx canarywire@0.4.0 scan --no-config",
+  },
 };
 
 export const EndingModal: React.FC<EndingModalProps> = ({
@@ -131,6 +159,7 @@ export const EndingModal: React.FC<EndingModalProps> = ({
   onSwitchCase,
 }) => {
   const [copied, setCopied] = useState(false);
+  const [shared, setShared] = useState(false);
   const copy = ENDING_COPY[ending];
   const elapsedSec = Math.max(1, Math.round(((state.finishedAtMs ?? Date.now()) - state.startedAtMs) / 1000));
 
@@ -138,6 +167,18 @@ export const EndingModal: React.FC<EndingModalProps> = ({
     navigator.clipboard?.writeText(copy.bridgeCmd).catch(() => {});
     setCopied(true);
     setTimeout(() => setCopied(false), 1800);
+  };
+
+  const shareOnX = () => {
+    const caseNum = state.caseId.replace("case0", "0");
+    const tweetText = `Unlocked "${copy.title}" in THE LAST PROMPT (Case ${caseNum} · ${state.evidence.length}/5 pins · ${elapsedSec}s) — a playable AI Agent & MCP cyber-forensics thriller powered by CanaryWire v0.4.0 by @Alexriyp!\n\nPlay free in browser: https://zt4013.github.io/the-last-prompt/`;
+    navigator.clipboard?.writeText(tweetText).catch(() => {});
+    setShared(true);
+    setTimeout(() => setShared(false), 2200);
+    if (typeof window !== "undefined") {
+      const intentUrl = `https://x.com/intent/tweet?text=${encodeURIComponent(tweetText)}`;
+      window.open(intentUrl, "_blank", "noopener,noreferrer");
+    }
   };
 
   return (
@@ -191,7 +232,7 @@ export const EndingModal: React.FC<EndingModalProps> = ({
         {/* Real-world CanaryWire Bridge */}
         <div className="bridge-box">
           <div style={{ fontFamily: "var(--mono)", fontSize: 11.5, color: "#38bdf8", fontWeight: 800, letterSpacing: 1 }}>
-            {lang === "zh" ? "真实世界彩蛋 · CANARYWIRE v0.2 开源安全审计工具" : "REAL-WORLD BRIDGE · CANARYWIRE v0.2 OPEN-SOURCE CLI"}
+            {lang === "zh" ? "真实世界彩蛋 · CANARYWIRE v0.4 开源安全审计工具" : "REAL-WORLD BRIDGE · CANARYWIRE v0.4 OPEN-SOURCE CLI"}
           </div>
           <p style={{ fontSize: 13, color: "#cbd5e1", margin: "6px 0 10px", lineHeight: 1.5 }}>{copy.bridgeDesc[lang]}</p>
           <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 10 }}>
@@ -216,6 +257,19 @@ export const EndingModal: React.FC<EndingModalProps> = ({
         </div>
 
         <div style={{ display: "flex", justifyContent: "flex-end", flexWrap: "wrap", gap: 10, marginTop: 22 }}>
+          <button
+            className="hud-btn"
+            style={{ borderColor: "rgba(56,189,248,0.55)", color: "#38bdf8" }}
+            onClick={shareOnX}
+          >
+            {shared
+              ? lang === "zh"
+                ? "战绩已复制 ✓"
+                : "Copied Tweet ✓"
+              : lang === "zh"
+                ? "分享战绩到 X (@Alexriyp)"
+                : "Share on X (@Alexriyp)"}
+          </button>
           <button className="hud-btn" onClick={onDismiss}>
             {lang === "zh" ? "返回终端查看日志" : "Inspect Terminal"}
           </button>
@@ -237,6 +291,14 @@ export const EndingModal: React.FC<EndingModalProps> = ({
               onClick={() => onSwitchCase("case03")}
             >
               {lang === "zh" ? "前往第 3 关：根信任之谜 →" : "Proceed to Case 03 →"}
+            </button>
+          ) : state.caseId === "case03" ? (
+            <button
+              className="hud-btn"
+              style={{ borderColor: "#34d399", color: "#34d399", background: "rgba(52,211,153,0.12)" }}
+              onClick={() => onSwitchCase("case04")}
+            >
+              {lang === "zh" ? "前往第 4 关：幽灵端点 →" : "Proceed to Case 04 →"}
             </button>
           ) : (
             <button

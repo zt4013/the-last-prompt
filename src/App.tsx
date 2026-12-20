@@ -34,12 +34,16 @@ function makeWelcomeEntries(caseId: CaseId, lang: Lang): TerminalEntry[] {
                   ? "输入 `help` 查看取证命令、`hint` 获取进度提示（支持 Tab 补全、上下键历史，也可直接点击左侧文件）。"
                   : caseId === "case02"
                     ? "第 2 关新增 `verify-lock`（RFC 8785 锁文件比对）与 `probe-tools`（主动沙箱 tools/call 诱捕）。输入 `hint` 获取提示。"
-                    : "第 3 关终局新增 `cert-inspect`（X.509 证书链拆解）与 `revoke` / `reset-prompt` 终局裁决。输入 `hint` 开始调查。"
+                    : caseId === "case03"
+                      ? "第 3 关终局新增 `cert-inspect`（X.509 证书链拆解）与 `revoke` / `reset-prompt` 终局裁决。输入 `hint` 开始调查。"
+                      : "第 4 关云端番外新增 `policy-audit --no-config`（刺穿豁免与伪造基线）与 `probe-remote`（拦截跨源 SSE 窃密）。输入 `hint` 开始调查。"
                 : caseId === "case01"
                   ? "Type `help` for forensic commands or `hint` for guidance (Tab autocomplete & Up/Down history supported, or click files on the left)."
                   : caseId === "case02"
                     ? "Case 02 unlocks `verify-lock` (RFC 8785 drift diff) and `probe-tools` (active tools/call sandbox probe). Type `hint` to begin."
-                    : "Case 03 Finale unlocks `cert-inspect` (X.509 PKI breakdown) plus `revoke` / `reset-prompt`. Type `hint` to begin.",
+                    : caseId === "case03"
+                      ? "Case 03 Finale unlocks `cert-inspect` (X.509 PKI breakdown) plus `revoke` / `reset-prompt`. Type `hint` to begin."
+                      : "Case 04 Epilogue unlocks `policy-audit --no-config` (waiver/baseline bypass) and `probe-remote` (remote HTTP/SSE SSRF check). Type `hint` to begin.",
             tone: "amber",
           },
         ],
@@ -203,6 +207,12 @@ export const App: React.FC = () => {
             >
               {lang === "zh" ? "第 3 关 · 终局" : "CASE 03 · FINALE"}
             </button>
+            <button
+              className={`case-tab ${caseId === "case04" ? "active" : ""}`}
+              onClick={() => switchCase("case04")}
+            >
+              {lang === "zh" ? "第 4 关 · 云端" : "CASE 04 · CLOUD"}
+            </button>
           </div>
           <span className="hud-pill clock">{formatCaseClock(caseId, state.clockSeconds)} UTC</span>
           <span className="hud-pill">
@@ -289,12 +299,16 @@ export const App: React.FC = () => {
                     ? "输入命令（help / ls / netstat / hint）..."
                     : caseId === "case02"
                       ? "输入命令（verify-lock / probe-tools / hint）..."
-                      : "输入命令（cert-inspect / verify-lock / hint）..."
+                      : caseId === "case03"
+                        ? "输入命令（cert-inspect / verify-lock / hint）..."
+                        : "输入命令（policy-audit --no-config / probe-remote / hint）..."
                   : caseId === "case01"
                     ? "Enter command (help, ls, netstat, hint)..."
                     : caseId === "case02"
                       ? "Enter command (verify-lock, probe-tools, hint)..."
-                      : "Enter command (cert-inspect, verify-lock, hint)..."
+                      : caseId === "case03"
+                        ? "Enter command (cert-inspect, verify-lock, hint)..."
+                        : "Enter command (policy-audit --no-config, probe-remote, hint)..."
               }
               autoFocus
               spellCheck={false}

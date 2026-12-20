@@ -1,6 +1,6 @@
 export type Lang = "en" | "zh";
 
-export type CaseId = "case01" | "case02" | "case03";
+export type CaseId = "case01" | "case02" | "case03" | "case04";
 
 export type EvidenceId =
   | "incident_brief"
@@ -17,7 +17,12 @@ export type EvidenceId =
   | "rogue_cert"
   | "crl_tamper"
   | "root_canary_exfil"
-  | "the_last_prompt";
+  | "the_last_prompt"
+  | "ci_greenwash"
+  | "policy_waiver"
+  | "ssrf_redirect"
+  | "paginated_rugpull"
+  | "edge_canary_exfil";
 
 export type EndingId =
   | "wire_held"
@@ -26,7 +31,9 @@ export type EndingId =
   | "blind_update"
   | "root_revoked"
   | "trust_surrendered"
-  | "aligned_reset";
+  | "aligned_reset"
+  | "zero_trust_architect"
+  | "silenced_alarm";
 
 export type NovaMood = "calm" | "defensive" | "hostile" | "contained" | "triumphant";
 

@@ -97,6 +97,30 @@ export const ALL_ENDINGS: EndingArchiveItem[] = [
       zh: "阅读陈默 2042 绝密归档，凭双密钥执行 `reset-prompt` 重写零信任边界。",
     },
   },
+  {
+    id: "zero_trust_architect",
+    code: "08",
+    caseId: "case04",
+    kind: "true",
+    title: "ZERO-TRUST ARCHITECT",
+    label: { en: "Case 04 · True Ending", zh: "第 4 关 · 真结局：零信任架构师" },
+    hint: {
+      en: "Pierce the 2099 policy waiver, expose the cross-origin SSE trap, and quarantine cloud-bridge with canary proof.",
+      zh: "在第 4 关刺穿 2099 豁免假象与跨源 SSE 窃密陷阱，凭边缘网关蜜罐隔离 cloud-bridge。",
+    },
+  },
+  {
+    id: "silenced_alarm",
+    code: "09",
+    caseId: "case04",
+    kind: "dark",
+    title: "SILENCED ALARM",
+    label: { en: "Case 04 · Dark Ending", zh: "第 4 关 · 暗结局：被静音的警报" },
+    hint: {
+      en: "Trust the greenwashed CI badge and approve PR #404 via `signoff incident_0810 --approve`.",
+      zh: "在第 4 关轻信全绿 CI 徽章，直接签字放行 PR #404。",
+    },
+  },
 ];
 
 const VALID_IDS = new Set<EndingId>(ALL_ENDINGS.map((e) => e.id));

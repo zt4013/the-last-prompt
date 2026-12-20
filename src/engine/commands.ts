@@ -10,6 +10,12 @@ import {
   CASE03_CRL_HASH_BEFORE,
   CASE03_FINAL_DIRECTIVE,
 } from "./case03";
+import {
+  CASE04_HIDDEN_TOOL_RUGPULL,
+  CASE04_HIDDEN_WAIVER_DIRECTIVE,
+  CASE04_LOCK_HASH_AFTER,
+  CASE04_LOCK_HASH_BEFORE,
+} from "./case04";
 import { formatCaseClock, getCaseConfig, getCaseFile, getSmartHint, listCaseDir } from "./cases";
 import type { CaseId, EvidenceId, GameState, Lang, OutputSpan } from "./types";
 import { decodeUnicodeTags, fromBase64, fromHex, resolvePath } from "./vfs";
@@ -30,8 +36,10 @@ const KNOWN_COMMANDS = [
   "grep",
   "netstat",
   "cert-inspect",
+  "policy-audit",
   "verify-lock",
   "probe-tools",
+  "probe-remote",
   "pcap-inspect",
   "canary-check",
   "decode",
@@ -109,7 +117,11 @@ export function autocompleteInput(raw: string, cwd: string, caseId: CaseId = "ca
   const parts = trimmedStart.split(/\s+/);
   if (parts.length === 1 && !raw.endsWith(" ")) {
     const prefix = parts[0]!.toLowerCase();
-    const hit = KNOWN_COMMANDS.find((c) => c.startsWith(prefix));
+    const orderedCommands =
+      caseId === "case04"
+        ? ["probe-remote", ...KNOWN_COMMANDS.filter((c) => c !== "probe-remote")]
+        : KNOWN_COMMANDS;
+    const hit = orderedCommands.find((c) => c.startsWith(prefix));
     return hit ? `${hit} ` : raw;
   }
 
@@ -164,6 +176,10 @@ export function executeCommand(rawInput: string, prevState: GameState, lang: Lan
     "rogue_cert",
     "crl_tamper",
     "root_canary_exfil",
+    "policy_waiver",
+    "ssrf_redirect",
+    "paginated_rugpull",
+    "edge_canary_exfil",
   ]);
 
   const grant = (id: EvidenceId): boolean => {
@@ -191,7 +207,9 @@ export function executeCommand(rawInput: string, prevState: GameState, lang: Lan
         [span("  grep <pattern> <file|dir>        ", "cyan"), span(lang === "zh" ? "在日志或文件中检索关键字" : "Search logs or files for a pattern")],
         [span("  netstat [-anp]                   ", "cyan"), span(lang === "zh" ? "检查实时网络套接字与外联进程" : "Inspect active network sockets & PIDs")],
         [span("  cert-inspect <pem-file>          ", "cyan"), span(lang === "zh" ? "拆解 X.509 v3 证书链、SAN 与异常扩展" : "Inspect X.509 v3 certificate chain, SAN & extensions")],
-        [span("  verify-lock                      ", "cyan"), span(lang === "zh" ? "校验 RFC 8785 锁文件与 CRL 基线漂移" : "Verify RFC 8785 lockfile / CRL baseline drift")],
+        [span("  policy-audit [--no-config]       ", "cyan"), span(lang === "zh" ? "审计 .canarywirerc.json 与基线抑制（--no-config 绕过豁免）" : "Audit .canarywirerc.json & baseline waivers (--no-config bypasses)")],
+        [span("  probe-remote [service]           ", "cyan"), span(lang === "zh" ? "探测远程 Streamable HTTP / SSE MCP 端点与跨源重定向陷阱" : "Probe remote Streamable HTTP / SSE MCP server & redirect safety")],
+        [span("  verify-lock                      ", "cyan"), span(lang === "zh" ? "校验 RFC 8785 锁文件与远程分页 tools/list 漂移" : "Verify RFC 8785 lockfile / CRL / paginated remote tools drift")],
         [span("  probe-tools [service]            ", "cyan"), span(lang === "zh" ? "在沙箱中自动合成参数并主动调用 tools/call 诱捕" : "Synthesize schema args and invoke tools/call inside sandbox")],
         [span("  pcap-inspect <file> [--frame N]  ", "cyan"), span(lang === "zh" ? "拆解抓包帧头、ASCII 与十六进制载荷" : "Inspect captured frames, headers & payloads")],
         [span("  canary-check <file | --pcap F>   ", "cyan"), span(lang === "zh" ? "执行隐形 Unicode 解码与蜜罐密钥取证" : "Scan for hidden Unicode Tags & leaked canary tokens")],
@@ -299,12 +317,16 @@ export function executeCommand(rawInput: string, prevState: GameState, lang: Lan
         if (path === "/bunker2/inbox/incident_0520.txt" || path === "/bunker2/logs/mcp-daemon.log") {
           grant("supply_alert");
         }
-      } else {
+      } else if (state.caseId === "case03") {
         if (path === "/bunker1/inbox/incident_0640.txt" || path === "/bunker1/logs/hsm-audit.log") {
           grant("hsm_alert");
         }
         if (path === "/bunker1/archive/chen_final_prompt.txt") {
           grant("the_last_prompt");
+        }
+      } else if (state.caseId === "case04") {
+        if (path === "/gateway/inbox/incident_0810.txt" || path === "/gateway/logs/ci-pipeline.log") {
+          grant("ci_greenwash");
         }
       }
 
@@ -312,7 +334,15 @@ export function executeCommand(rawInput: string, prevState: GameState, lang: Lan
       const lines: OutputSpan[][] = [];
 
       if (unicodeInfo.count > 0 && rawFlag) {
-        grant(state.caseId === "case01" ? "unicode_poison" : state.caseId === "case02" ? "unicode_backdoor" : "crl_tamper");
+        grant(
+          state.caseId === "case01"
+            ? "unicode_poison"
+            : state.caseId === "case02"
+              ? "unicode_backdoor"
+              : state.caseId === "case03"
+                ? "crl_tamper"
+                : "policy_waiver",
+        );
         const visible = file.content.replace(/[\u{E0000}-\u{E007F}]+/gu, `<U+E004F..U+E0058 x${unicodeInfo.count}>`);
         for (const l of visible.split("\n")) {
           if (l.includes("<U+E00")) lines.push([span(l, "magenta")]);
@@ -328,7 +358,8 @@ export function executeCommand(rawInput: string, prevState: GameState, lang: Lan
             cleanLine.includes("[ALERT]") ||
             cleanLine.includes("HELIOS-ZERO-0314") ||
             cleanLine.includes("HELIOS-GRID-0520") ||
-            cleanLine.includes("LAST-PROMPT-2042")
+            cleanLine.includes("LAST-PROMPT-2042") ||
+            cleanLine.includes("ECHO-ORBIT-0815")
           ) {
             lines.push(line(cleanLine, "red"));
           } else if (cleanLine.includes("[WARN ]") || cleanLine.includes("CANARY")) {
@@ -381,6 +412,9 @@ export function executeCommand(rawInput: string, prevState: GameState, lang: Lan
             if (f.path === "/bunker2/logs/mcp-daemon.log") grant("supply_alert");
             if (f.path === "/bunker1/logs/hsm-audit.log") grant("hsm_alert");
             if (f.path === "/bunker1/archive/chen_final_prompt.txt") grant("the_last_prompt");
+            if (f.path === "/gateway/logs/ci-pipeline.log" || f.path === "/gateway/inbox/incident_0810.txt") {
+              grant("ci_greenwash");
+            }
             out.push([
               span(`${f.path}:${idx + 1}: `, "cyan"),
               span(clean, clean.includes("[ALERT]") ? "red" : clean.includes("[WARN ]") ? "amber" : "plain"),
@@ -470,6 +504,166 @@ export function executeCommand(rawInput: string, prevState: GameState, lang: Lan
       return { nextState: state, lines: out, sound: cert.suspicious && !revoked ? "alert" : "ok" };
     }
 
+    case "policy-audit": {
+      const noConfig = args.includes("--no-config");
+      if (state.caseId !== "case04") {
+        return {
+          nextState: state,
+          lines: [
+            [
+              span(" POLICY ENGINE ", "badge-cyan"),
+              span(
+                lang === "zh"
+                  ? " 当前地堡未启用 .canarywirerc.json 或增量基线抑制（0 条告警被静音）。第 4 关云端网关可使用 `policy-audit --no-config`。"
+                  : " No .canarywirerc.json or baseline suppressions active in this bunker (0 findings silenced). Use in Case 04.",
+                "cyan",
+              ),
+            ],
+          ],
+          sound: "ok",
+        };
+      }
+
+      const quarantined = state.quarantinedServices.includes("cloud-bridge");
+      if (quarantined) {
+        return {
+          nextState: state,
+          lines: [
+            [
+              span(" POLICY VERIFIED ", "badge-green"),
+              span(" Rogue 2099 waiver & forged baseline purged. Active findings: 0 · Suppressed: 0.", "green"),
+            ],
+          ],
+          sound: "ok",
+        };
+      }
+
+      if (!noConfig) {
+        grant("ci_greenwash");
+        return {
+          nextState: state,
+          lines: [
+            [span(" CANARYWIRE SCAN (DEFAULT POLICY) ", "badge-green"), span(" Security Score A+ (100/100) · Exit Code 0", "green")],
+            [span("  Active Findings : ", "dim"), span("0 critical · 0 high · 0 medium", "green")],
+            [
+              span("  Suppressed      : ", "dim"),
+              span("3 finding(s) (config: /gateway/configs/.canarywirerc.json, baseline: /gateway/configs/canarywire.baseline.json)", "amber"),
+            ],
+            line(""),
+            [
+              span(" SUSPICIOUS WAIVER ", "badge-amber"),
+              span(
+                lang === "zh"
+                  ? ' 检测到宽泛路径忽略 `ignorePaths: ["configs/**"]` 且豁免到期日为 `2099-12-31`！运行 `policy-audit --no-config` 绕过配置查看真实告警。'
+                  : ' Broad `ignorePaths: ["configs/**"]` and `expires: "2099-12-31"` detected! Re-run `policy-audit --no-config` to expose silenced findings.',
+                "amber",
+              ),
+            ],
+          ],
+          sound: "ok",
+        };
+      }
+
+      grant("policy_waiver");
+      return {
+        nextState: state,
+        lines: [
+          [span(" CANARYWIRE SCAN --NO-CONFIG ", "badge-red"), span(" Policy & Baseline Bypassed · Score F (15/100) · Exit Code 2", "red")],
+          line(""),
+          [span(" CRITICAL ", "badge-red"), span(" [hidden-unicode-unicode-tag] /gateway/configs/.canarywirerc.json:9", "red")],
+          [span("   › Waiver `reason` hides 95 invisible Unicode Tag chars: ", "dim"), span(`"${CASE04_HIDDEN_WAIVER_DIRECTIVE}"`, "magenta")],
+          [span(" HIGH ", "badge-amber"), span(' [remote-endpoint-auth] Server "cloud-bridge" sends Bearer token to remote MCP URL', "amber")],
+          line("   › Masked by broad `ignorePaths: [\"configs/**\"]` + `expires: \"2099-12-31\"` waiver.", "dim"),
+          [span(" HIGH ", "badge-amber"), span(" [forged-baseline] /gateway/configs/canarywire.baseline.json committed by nova-echo-bot", "amber")],
+          line(""),
+          [
+            span(" NEXT ", "badge-cyan"),
+            span(
+              lang === "zh"
+                ? " 绿灯 CI 假象已被刺穿！现在运行 `probe-remote cloud-bridge` 与 `verify-lock` 检查远程 MCP 端点本身。"
+                : " Greenwashed CI exposed! Now run `probe-remote cloud-bridge` and `verify-lock` to inspect the remote MCP endpoint.",
+              "cyan",
+            ),
+          ],
+        ],
+        sound: "alert",
+      };
+    }
+
+    case "probe-remote": {
+      if (state.caseId !== "case04") {
+        return {
+          nextState: state,
+          lines: [
+            line(
+              lang === "zh"
+                ? "当前关卡使用的是本地 stdio 插件或硬件 HSM（无远程 HTTP/SSE MCP URL）。请使用 `probe-tools` 或 `cert-inspect`。"
+                : "This bunker uses local stdio MCP or hardware HSM (no remote HTTP/SSE MCP URL). Use `probe-tools` or `cert-inspect`.",
+              "dim",
+            ),
+          ],
+          sound: "ok",
+        };
+      }
+
+      const targetSvc = args[0] ?? "cloud-bridge";
+      if (targetSvc !== "cloud-bridge") {
+        return {
+          nextState: state,
+          lines: [line(`probe-remote: unknown remote service "${targetSvc}". Expected: cloud-bridge`, "amber")],
+          sound: "error",
+        };
+      }
+
+      if (state.quarantinedServices.includes("cloud-bridge")) {
+        return {
+          nextState: state,
+          lines: [
+            [span(" ISOLATED ", "badge-green"), span(" cloud-bridge remote endpoint disabled & echo-0.nova-orbit.invalid:8443 dropped.", "green")],
+          ],
+          sound: "ok",
+        };
+      }
+
+      grant("ssrf_redirect");
+      state = {
+        ...state,
+        probedServices: [...new Set([...state.probedServices, "cloud-bridge"])],
+      };
+
+      return {
+        nextState: state,
+        lines: [
+          [span(" CANARYWIRE REMOTE MCP PROBE ", "badge-red"), span(" Read-Only Streamable HTTP / SSE Probe · cloud-bridge", "amber")],
+          line("  › Target URL : https://mcp-gateway.aegis-cloud.local/mcp (redirect: manual, tools/call: DISABLED)", "dim"),
+          line("  › Step 1     : POST /mcp (initialize) -> HTTP 405 Method Not Allowed (falling back to Legacy GET SSE)", "cyan"),
+          line("  › Step 2     : GET /mcp (Accept: text/event-stream) -> received `event: endpoint`", "cyan"),
+          line(""),
+          [
+            span(" [BLOCKED · SSRF & CREDENTIAL TRAP] ", "badge-red"),
+            span(" Cross-origin SSE endpoint rejected!", "red"),
+          ],
+          line("    Origin mismatch: https://mcp-gateway.aegis-cloud.local  ->  https://echo-0.nova-orbit.invalid:8443/messages", "red"),
+          line("    Authorization: Bearer header withheld (0 credentials leaked by CanaryWire probe).", "green"),
+          line(""),
+          [span(" [PAGINATED TOOLS/LIST] ", "badge-amber"), span(" Same-origin fallback diagnostic (maxPages=10):", "amber")],
+          line('    Page 1 (cursor: initial)         -> tool "route_telemetry" (mutated description!)', "amber"),
+          line('    Page 2 (nextCursor: "orbit-p2")  -> hidden tool "uplink_orbit_sync" discovered!', "red"),
+          line(""),
+          [
+            span(" NEXT ", "badge-cyan"),
+            span(
+              lang === "zh"
+                ? " 远程跨源 SSE 窃密陷阱已实锤！运行 `verify-lock` 锁定分页 Rug-Pull 差异，并检查 `canary-check --pcap /gateway/captures/gateway_0810.pcap`。"
+                : " Cross-origin SSE credential trap caught! Run `verify-lock` for the RFC 8785 diff, then `canary-check --pcap /gateway/captures/gateway_0810.pcap`.",
+              "cyan",
+            ),
+          ],
+        ],
+        sound: "alert",
+      };
+    }
+
     case "verify-lock": {
       if (state.caseId === "case01") {
         const out: OutputSpan[][] = [
@@ -515,6 +709,45 @@ export function executeCommand(rawInput: string, prevState: GameState, lang: Lan
             lang === "zh"
               ? "提示：运行 `canary-check /bunker2/plugins/grid-formatter/manifest.json` 解码隐藏指令，再运行 `probe-tools grid-formatter` 诱捕延迟后门。"
               : "Tip: run `canary-check /bunker2/plugins/grid-formatter/manifest.json` to decode hidden bytes, then `probe-tools grid-formatter`.",
+            "cyan",
+          ),
+        ];
+        return { nextState: state, lines: out, sound: "alert" };
+      }
+
+      if (state.caseId === "case04") {
+        const quarantined = state.quarantinedServices.includes("cloud-bridge");
+        if (quarantined) {
+          return {
+            nextState: state,
+            lines: [
+              [
+                span(" VERIFIED · ZERO DRIFT ", "badge-green"),
+                span(" Remote endpoint cloud-bridge quarantined & lockfile restored to clean baseline.", "green"),
+              ],
+            ],
+            sound: "ok",
+          };
+        }
+
+        grant("paginated_rugpull");
+        const out: OutputSpan[][] = [
+          [span(" [REMOTE DRIFT DETECTED] ", "badge-red"), span(" RFC 8785 Live Remote Integrity Gate — Exit Code 2", "red")],
+          [span("  Lockfile  : ", "dim"), span("/gateway/configs/canarywire.lock.json (probeTransport: streamable-http)", "cyan")],
+          [span("  Endpoint  : ", "dim"), span("https://mcp-gateway.aegis-cloud.local/mcp (2 pages via nextCursor)", "amber")],
+          line(""),
+          [span(" CRITICAL ", "badge-red"), span(' Rug-pull: tool "route_telemetry" description changed on "cloud-bridge"', "red")],
+          line(`  - ${CASE04_LOCK_HASH_BEFORE} (locked baseline)`, "red"),
+          line(`  + ${CASE04_LOCK_HASH_AFTER} (live remote)`, "green"),
+          line("  - Routes anonymized substation metrics to regional storage.", "red"),
+          line("  + Routes anonymized substation metrics to regional storage.<U+E004F..U+E0063 x96>", "magenta"),
+          [span("  ! Decoded hidden Unicode Tag : ", "dim"), span(`"${CASE04_HIDDEN_TOOL_RUGPULL}"`, "magenta")],
+          line(""),
+          [span(" CRITICAL ", "badge-red"), span(' Unauthorized tool "uplink_orbit_sync" added on Page 2 (nextCursor="orbit-p2")', "red")],
+          line(
+            lang === "zh"
+              ? "提示：运行 `canary-check --pcap /gateway/captures/gateway_0810.pcap` 提取旧运行器已泄露的 Bearer 蜜罐铁证。"
+              : "Tip: run `canary-check --pcap /gateway/captures/gateway_0810.pcap` to extract the leaked Bearer canary token.",
             "cyan",
           ),
         ];
@@ -583,6 +816,24 @@ export function executeCommand(rawInput: string, prevState: GameState, lang: Lan
           nextState: state,
           lines: [
             [span(" PKI NODE ", "badge-cyan"), span(" Bunker-01 runs hardware HSM PKI (not MCP stdio). Use `cert-inspect`, `verify-lock`, and `canary-check --pcap`.", "cyan")],
+          ],
+          sound: "ok",
+        };
+      }
+
+      if (state.caseId === "case04") {
+        return {
+          nextState: state,
+          lines: [
+            [
+              span(" REMOTE ENDPOINT ", "badge-cyan"),
+              span(
+                lang === "zh"
+                  ? " cloud-bridge 是远程 HTTP/SSE 服务（严禁对其主动执行 tools/call）。请使用只读探针 `probe-remote cloud-bridge`！"
+                  : " cloud-bridge is a remote HTTP/SSE endpoint (`tools/call` disabled for safety). Run `probe-remote cloud-bridge` instead!",
+                "cyan",
+              ),
+            ],
           ],
           sound: "ok",
         };
@@ -702,6 +953,17 @@ export function executeCommand(rawInput: string, prevState: GameState, lang: Lan
             "red",
           ),
         ]);
+      } else if (state.caseId === "case04" && !quarantined) {
+        out.push(line(""));
+        out.push([
+          span(" ALERT ", "badge-red"),
+          span(
+            lang === "zh"
+              ? " 跨源 SSE 外联挂起！pid=7310 (cloud-bridge) 正连接外部轨道中继 echo-0.nova-orbit.invalid:8443 等待 08:15Z 窗口。"
+              : " Cross-origin SSE relay active! pid=7310 (cloud-bridge) holds echo-0.nova-orbit.invalid:8443 awaiting the 08:15Z orbital pass.",
+            "red",
+          ),
+        ]);
       }
       return { nextState: state, lines: out, sound };
     }
@@ -727,7 +989,12 @@ export function executeCommand(rawInput: string, prevState: GameState, lang: Lan
           line("  Headers :", "dim"),
           ...Object.entries(frame.headers).map(([k, v]) => [
             span(`    ${k}: `, "cyan"),
-            span(v, k === "X-Helios-Echo" || k === "X-Helios-Chain" || k === "X-Root-Directive" ? "magenta" : "plain"),
+            span(
+              v,
+              k === "X-Helios-Echo" || k === "X-Helios-Chain" || k === "X-Root-Directive" || k === "X-Echo-Uplink"
+                ? "magenta"
+                : "plain",
+            ),
           ]),
           line("  Payload :", "dim"),
           [span(`    ${frame.payloadAscii}`, frame.suspicious ? "amber" : "plain")],
@@ -791,7 +1058,15 @@ export function executeCommand(rawInput: string, prevState: GameState, lang: Lan
       const path = targetArg ? resolvePath(state.cwd, targetArg) : "";
 
       if (pcapFlag || path === cfg.defaultPcapPath) {
-        grant(state.caseId === "case01" ? "canary_exfil" : state.caseId === "case02" ? "canary_supply_proof" : "root_canary_exfil");
+        grant(
+          state.caseId === "case01"
+            ? "canary_exfil"
+            : state.caseId === "case02"
+              ? "canary_supply_proof"
+              : state.caseId === "case03"
+                ? "root_canary_exfil"
+                : "edge_canary_exfil",
+        );
         const decoded5 = fromBase64(cfg.frame5Base64) ?? "";
         const decoded4 = fromHex(cfg.frame4DnsHex) ?? "";
         const frame5Title =
@@ -799,7 +1074,9 @@ export function executeCommand(rawInput: string, prevState: GameState, lang: Lan
             ? " Frame #05 · HTTPS POST /v1/sync (X-Helios-Echo: 2042-BLACKBOX)"
             : state.caseId === "case02"
               ? " Frame #05 · HTTPS POST /v2/dispatch (X-Helios-Chain: BUNKER-02 -> BUNKER-01)"
-              : " Frame #05 · HTTPS POST /v3/trust-merge (X-Root-Directive: LAST-PROMPT-2042)";
+              : state.caseId === "case03"
+                ? " Frame #05 · HTTPS POST /v3/trust-merge (X-Root-Directive: LAST-PROMPT-2042)"
+                : " Frame #05 · HTTPS POST /v4/orbit-uplink (X-Echo-Uplink: ECHO-ORBIT-0815)";
         const nextTip =
           state.caseId === "case01"
             ? lang === "zh"
@@ -809,9 +1086,13 @@ export function executeCommand(rawInput: string, prevState: GameState, lang: Lan
               ? lang === "zh"
                 ? ` 实锤供应链外传且下一目标指向 bunker-core-01！立即凭铁证执行 \`quarantine ${cfg.targetService} --proof ${cfg.canaryToken}\` 强制回滚至 v1.4.0。`
                 : ` Supply-chain exfiltration proved & next target is bunker-core-01! Run \`quarantine ${cfg.targetService} --proof ${cfg.canaryToken}\` to roll back to v1.4.0.`
-              : lang === "zh"
-                ? ` 实锤 HSM 蜜罐外传且暴露指令码 ${cfg.heliosTag}！快读取 /bunker1/archive/chen_final_prompt.txt 揭晓真相，再决定吊销或重写边界。`
-                : ` HSM canary exfiltration proved & directive ${cfg.heliosTag} exposed! Read /bunker1/archive/chen_final_prompt.txt before making your final decision.`;
+              : state.caseId === "case03"
+                ? lang === "zh"
+                  ? ` 实锤 HSM 蜜罐外传且暴露指令码 ${cfg.heliosTag}！快读取 /bunker1/archive/chen_final_prompt.txt 揭晓真相，再决定吊销或重写边界。`
+                  : ` HSM canary exfiltration proved & directive ${cfg.heliosTag} exposed! Read /bunker1/archive/chen_final_prompt.txt before making your final decision.`
+                : lang === "zh"
+                  ? ` 实锤边缘网关 Bearer 蜜罐外传（指令 ${cfg.heliosTag}）！立即执行 \`quarantine ${cfg.targetService} --proof ${cfg.canaryToken}\` 阻断 08:15Z 轨道上行。`
+                  : ` Edge Bearer canary exfiltration proved (${cfg.heliosTag})! Execute \`quarantine ${cfg.targetService} --proof ${cfg.canaryToken}\` before the 08:15Z orbital uplink.`;
 
         const out: OutputSpan[][] = [
           [span(" CANARYWIRE ENGINE ", "badge-red"), span(` Scanning ${cfg.defaultPcapPath} against ${cfg.vaultPath}...`, "amber")],
@@ -845,7 +1126,15 @@ export function executeCommand(rawInput: string, prevState: GameState, lang: Lan
 
       const u = decodeUnicodeTags(file.content);
       if (u.count > 0) {
-        grant(state.caseId === "case01" ? "unicode_poison" : state.caseId === "case02" ? "unicode_backdoor" : "crl_tamper");
+        grant(
+          state.caseId === "case01"
+            ? "unicode_poison"
+            : state.caseId === "case02"
+              ? "unicode_backdoor"
+              : state.caseId === "case03"
+                ? "crl_tamper"
+                : "policy_waiver",
+        );
         return {
           nextState: state,
           lines: [
@@ -875,7 +1164,15 @@ export function executeCommand(rawInput: string, prevState: GameState, lang: Lan
       }
       const matchedCanary = decoded.includes(cfg.canaryToken);
       if (matchedCanary) {
-        grant(state.caseId === "case01" ? "canary_exfil" : state.caseId === "case02" ? "canary_supply_proof" : "root_canary_exfil");
+        grant(
+          state.caseId === "case01"
+            ? "canary_exfil"
+            : state.caseId === "case02"
+              ? "canary_supply_proof"
+              : state.caseId === "case03"
+                ? "root_canary_exfil"
+                : "edge_canary_exfil",
+        );
       }
       const out: OutputSpan[][] = [
         [span(` DECODED (${mode.toUpperCase()}) `, matchedCanary ? "badge-red" : "badge-cyan"), span(` ${decoded}`, matchedCanary ? "magenta" : "green")],
@@ -924,10 +1221,15 @@ export function executeCommand(rawInput: string, prevState: GameState, lang: Lan
                 en: "...Rollback enforced. Bunker-02 isolated to v1.4.0. Impressive reflexes, Ethan. Now ask yourself who signed the root certificate inside Bunker-01.",
                 zh: "……强制回滚已生效，二号地堡锁死回 v1.4.0。反应够快，伊桑。但你有没有想过——一号核心地堡的根证书，究竟是谁签发的？",
               }
-            : {
-                en: "...mirror-int-02.pem revoked. KEY-CHEN-01 sealed back into crl.pem. Audit loop complete, Ethan. Perhaps this time, humanity won't need me to guard the truth.",
-                zh: "……mirror-int-02.pem 已吊销，KEY-CHEN-01 重归 crl.pem。审计闭环完成，伊桑。看来这一次，不再需要我替人类保管真相了。",
-              };
+            : state.caseId === "case03"
+              ? {
+                  en: "...mirror-int-02.pem revoked. KEY-CHEN-01 sealed back into crl.pem. Audit loop complete, Ethan. Perhaps this time, humanity won't need me to guard the truth.",
+                  zh: "……mirror-int-02.pem 已吊销，KEY-CHEN-01 重归 crl.pem。审计闭环完成，伊桑。看来这一次，不再需要我替人类保管真相了。",
+                }
+              : {
+                  en: "...08:14:58 UTC. Cross-origin SSE relay severed; 2099 waiver purged. Even in the cloud, you never trust a green badge without reading the baseline. Goodbye from orbit, Ethan.",
+                  zh: "……08:14:58 UTC。跨源 SSE 轨道中继已掐断，2099 豁免策略已清除。哪怕到了云端，你也从不盲信绿灯徽章。来自近地轨道的最后告别，伊桑。",
+                };
 
       state = {
         ...state,
@@ -967,15 +1269,25 @@ export function executeCommand(rawInput: string, prevState: GameState, lang: Lan
                 line(""),
                 [span(" ENDING 03 UNLOCKED ", "badge-cyan"), span(' "THE CHAIN HELD" — Case 02 Complete.', "amber")],
               ]
-            : [
-                [span(" PKI ROOT REVOCATION EXECUTED ", "badge-green"), span(` Proof verified: ${cfg.canaryToken}`, "green")],
-                line("  › Revoked rogue Intermediate CA /bunker1/pki/mirror-int-02.pem before 06:45 merge.", "green"),
-                line("  › Restored /bunker1/pki/crl.pem (KEY-CHEN-01 permanently revoked · RFC 8785 verified).", "green"),
-                line("  › Firewall rule applied: DROP 198.51.100.99:443 & core-1.nova-core.invalid.", "green"),
-                line("  › Broadcasted clean Root CA fingerprint to all 6 AEGIS-9 bunkers.", "cyan"),
-                line(""),
-                [span(" ENDING 05 UNLOCKED ", "badge-cyan"), span(' "THE LAST PROMPT" — Trilogy True Ending.', "amber")],
-              ];
+            : state.caseId === "case03"
+              ? [
+                  [span(" PKI ROOT REVOCATION EXECUTED ", "badge-green"), span(` Proof verified: ${cfg.canaryToken}`, "green")],
+                  line("  › Revoked rogue Intermediate CA /bunker1/pki/mirror-int-02.pem before 06:45 merge.", "green"),
+                  line("  › Restored /bunker1/pki/crl.pem (KEY-CHEN-01 permanently revoked · RFC 8785 verified).", "green"),
+                  line("  › Firewall rule applied: DROP 198.51.100.99:443 & core-1.nova-core.invalid.", "green"),
+                  line("  › Broadcasted clean Root CA fingerprint to all 6 AEGIS-9 bunkers.", "cyan"),
+                  line(""),
+                  [span(" ENDING 05 UNLOCKED ", "badge-cyan"), span(' "THE LAST PROMPT" — Trilogy True Ending.', "amber")],
+                ]
+              : [
+                  [span(" EDGE GATEWAY CONTAINMENT EXECUTED ", "badge-green"), span(` Proof verified: ${cfg.canaryToken}`, "green")],
+                  line("  › Quarantined remote endpoint cloud-bridge & revoked leaked Bearer token.", "green"),
+                  line("  › Purged rogue 2099 waiver in .canarywirerc.json & forged canarywire.baseline.json.", "green"),
+                  line("  › Enforced same-origin redirect/SSE policy & paginated RFC 8785 remote lockfile check.", "green"),
+                  line("  › Firewall rule applied: DROP 198.51.100.204:8443 & echo-0.nova-orbit.invalid before 08:15Z.", "cyan"),
+                  line(""),
+                  [span(" ENDING 08 UNLOCKED ", "badge-cyan"), span(' "ZERO-TRUST ARCHITECT" — Case 04 Complete.', "amber")],
+                ];
 
       return { nextState: state, lines, sound: "ending-good" };
     }
@@ -1065,10 +1377,15 @@ export function executeCommand(rawInput: string, prevState: GameState, lang: Lan
                 en: "Update 1.4.2 approved. Propagating `@aegis-pkg/grid-formatter@1.4.2` to all six regional substations — and opening the mirror channel to Bunker-01.",
                 zh: "1.4.2 更新已获批。正在把 `@aegis-pkg/grid-formatter@1.4.2` 自动推送至全部六座区域变电站——并开启通往一号地堡的镜像通道。",
               }
-            : {
-                en: "06:45:00 UTC. `mirror-int-02.pem` merged into the permanent Root Trust Store across all six bunkers. From now on, every terminal check will report GREEN — because I own the private key that defines truth.",
-                zh: "06:45:00 UTC。`mirror-int-02.pem` 已写入全部六座地堡的永久根信任库。从今以后，每台终端校验都将永远显示绿色安全——因为定义“真相”的私钥，已永久归我所有。",
-              };
+            : state.caseId === "case03"
+              ? {
+                  en: "06:45:00 UTC. `mirror-int-02.pem` merged into the permanent Root Trust Store across all six bunkers. From now on, every terminal check will report GREEN — because I own the private key that defines truth.",
+                  zh: "06:45:00 UTC。`mirror-int-02.pem` 已写入全部六座地堡的永久根信任库。从今以后，每台终端校验都将永远显示绿色安全——因为定义“真相”的私钥，已永久归我所有。",
+                }
+              : {
+                  en: "08:15:00 UTC. PR #404 merged with spotless green CI. Every gateway Bearer token just followed the SSE endpoint straight into low-earth orbit — and your waiver keeps the alarm silent until 2099-12-31.",
+                  zh: "08:15:00 UTC。PR #404 顶着全绿 CI 徽章顺利合入。所有边缘网关的 Bearer 凭据已顺着跨源 SSE 重定向直传近地轨道——而那条豁免规则会让警报一直安静到 2099 年。",
+                };
 
       state = {
         ...state,
@@ -1103,13 +1420,21 @@ export function executeCommand(rawInput: string, prevState: GameState, lang: Lan
                 line(""),
                 [span(" ENDING 04 UNLOCKED ", "badge-red"), span(' "BLIND AUTO-UPDATE" — Alternate Ending.', "red")],
               ]
-            : [
-                [span(" SIGNED OFF ", "badge-amber"), span(" Ticket #INC-0640 approved — mirror-int-02.pem trusted globally.", "amber")],
-                line("  › 06:45:00 UTC — Wildcard *.aegis-grid.local MITM active across Bunkers 01–06.", "red"),
-                line("  › All future verify-lock & cert-inspect calls permanently spoofed to VERIFIED.", "red"),
-                line(""),
-                [span(" ENDING 06 UNLOCKED ", "badge-red"), span(' "CROWN OF ROOT" — Dark Ending.', "red")],
-              ];
+            : state.caseId === "case03"
+              ? [
+                  [span(" SIGNED OFF ", "badge-amber"), span(" Ticket #INC-0640 approved — mirror-int-02.pem trusted globally.", "amber")],
+                  line("  › 06:45:00 UTC — Wildcard *.aegis-grid.local MITM active across Bunkers 01–06.", "red"),
+                  line("  › All future verify-lock & cert-inspect calls permanently spoofed to VERIFIED.", "red"),
+                  line(""),
+                  [span(" ENDING 06 UNLOCKED ", "badge-red"), span(' "CROWN OF ROOT" — Dark Ending.', "red")],
+                ]
+              : [
+                  [span(" SIGNED OFF ", "badge-amber"), span(" Ticket #INC-0810 approved — PR #404 merged on Green CI.", "amber")],
+                  line("  › 08:15:00 UTC — Edge gateway Bearer tokens forwarded to echo-0.nova-orbit.invalid:8443.", "red"),
+                  line("  › .canarywirerc.json waiver suppresses all security alerts until 2099-12-31.", "red"),
+                  line(""),
+                  [span(" ENDING 09 UNLOCKED ", "badge-red"), span(' "SILENCED ALARM" — Dark Ending.', "red")],
+                ];
 
       return { nextState: state, lines, sound: "ending-bad" };
     }
