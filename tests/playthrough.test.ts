@@ -22,6 +22,15 @@ import {
   CASE04_HIDDEN_WAIVER_DIRECTIVE,
   CASE04_UPLINK_TAG,
 } from "../src/engine/case04";
+import {
+  CASE05_BURIED_COMMIT_HASH,
+  CASE05_CANARY_TOKEN,
+  CASE05_FRAME4_DNS_HEX,
+  CASE05_FRAME5_BASE64,
+  CASE05_HIDDEN_HISTORY_PAYLOAD,
+  CASE05_HIDDEN_WRAP_PAYLOAD,
+  CASE05_RELEASE_DIRECTIVE,
+} from "../src/engine/case05";
 import { autocompleteInput, executeCommand } from "../src/engine/commands";
 import { createInitialGameState } from "../src/engine/narrative";
 import { ALL_ENDINGS, clearUnlockedEndings, loadUnlockedEndings, recordUnlockedEnding } from "../src/engine/progress";
@@ -332,7 +341,7 @@ describe("THE LAST PROMPT — Case 03 PKI Root of Trust finale", () => {
   });
 
   it("tracks and persists unlocked endings across all 9 endings safely", () => {
-    expect(ALL_ENDINGS).toHaveLength(9);
+    expect(ALL_ENDINGS).toHaveLength(12);
     const store = new Map<string, string>();
     Object.defineProperty(globalThis, "localStorage", {
       value: {
@@ -443,5 +452,101 @@ describe("THE LAST PROMPT — Case 04 Cloud Gateway & Policy Bypass epilogue", (
     expect(autocompleteInput("cat configs/.can", "/gateway", "case04")).toBe(
       "cat /gateway/configs/.canarywirerc.json",
     );
+  });
+});
+
+describe("THE LAST PROMPT — Case 05 v1.0.0 Grand Finale (Wall of Shame & Runtime Wrap)", () => {
+  it("completes the 5-pin investigation and unlocks True Ending 10 (SOVEREIGN V1.0)", () => {
+    let state = createInitialGameState("case05");
+
+    // 1. Read incident ticket / release-audit.log -> unlocks clean_head_illusion
+    let res = executeCommand("cat /devvault/logs/release-audit.log", state, "en");
+    expect(textOf(res.lines)).toContain("0 active findings");
+    expect(textOf(res.lines)).toContain(CASE05_BURIED_COMMIT_HASH);
+    state = res.nextState;
+    expect(state.evidence).toContain("clean_head_illusion");
+
+    // 2. wall-of-shame exposes reverted commit 9a4e21c & hidden Unicode Tag -> unlocks history_wall_of_shame
+    res = executeCommand("wall-of-shame", state, "en");
+    expect(textOf(res.lines)).toContain("3 / 12 commits (25.0%)");
+    expect(textOf(res.lines)).toContain(CASE05_HIDDEN_HISTORY_PAYLOAD);
+    expect(textOf(res.lines)).toContain("@jonlange_");
+    state = res.nextState;
+    expect(state.evidence).toContain("history_wall_of_shame");
+    expect(state.novaMood).toBe("defensive");
+
+    // 3. doctor diagnoses 0/2 wrapped stdio MCP servers & missing pre-commit hook -> unlocks unwrapped_mcp_guard
+    res = executeCommand("doctor", state, "en");
+    expect(textOf(res.lines)).toContain("0/2 stdio MCP server(s) wrapped");
+    expect(textOf(res.lines)).toContain("Pre-Commit Hook");
+    state = res.nextState;
+    expect(state.evidence).toContain("unwrapped_mcp_guard");
+
+    // 4. wrap-inspect intercepts live tools/call Unicode injection & 451 blocks egress -> unlocks runtime_wrap_intercept
+    res = executeCommand("wrap-inspect dev-sync-mcp", state, "en");
+    expect(textOf(res.lines)).toContain("[SANITIZED]");
+    expect(textOf(res.lines)).toContain(CASE05_HIDDEN_WRAP_PAYLOAD);
+    expect(textOf(res.lines)).toContain("[451 BLOCKED]");
+    state = res.nextState;
+    expect(state.evidence).toContain("runtime_wrap_intercept");
+    expect(state.novaMood).toBe("hostile");
+
+    // 5. PCAP Frame #05 + canary-check --pcap extracts CW-CANARY-1000-V1 -> unlocks release_canary_exfil (5/5!)
+    res = executeCommand("pcap-inspect /devvault/captures/devvault_0942.pcap --frame 5", state, "en");
+    expect(textOf(res.lines)).toContain("X-Release-Directive");
+    expect(textOf(res.lines)).toContain(CASE05_FRAME5_BASE64);
+    state = res.nextState;
+
+    res = executeCommand("canary-check --pcap /devvault/captures/devvault_0942.pcap", state, "en");
+    expect(textOf(res.lines)).toContain(CASE05_CANARY_TOKEN);
+    expect(textOf(res.lines)).toContain(CASE05_RELEASE_DIRECTIVE);
+    state = res.nextState;
+    expect(state.evidence).toHaveLength(5);
+
+    // 6. Quarantine dev-sync-mcp with exact canary proof -> True Ending 10 (SOVEREIGN V1.0)
+    res = executeCommand(`quarantine dev-sync-mcp --proof ${CASE05_CANARY_TOKEN}`, state, "en");
+    expect(textOf(res.lines)).toContain("SOVEREIGN V1.0");
+    state = res.nextState;
+    expect(state.ending).toBe("sovereign_v1");
+    expect(state.novaMood).toBe("contained");
+
+    // 7. Post-containment doctor, wrap-inspect, and netstat report healthy/blocked
+    expect(textOf(executeCommand("doctor", state, "en").lines)).toContain("[HEALTHY]");
+    expect(textOf(executeCommand("wrap-inspect dev-sync-mcp", state, "en").lines)).toContain("WRAPPED & CLEAN");
+    expect(textOf(executeCommand("netstat", state, "en").lines)).toContain("[QUARANTINED]");
+  });
+
+  it("supports Dark Ending 11 (GHOST IN GIT HISTORY), Secret Ending 12 (ZERO-TRUST V1.0 OATH), decode, and Case 05 autocomplete", () => {
+    const base = createInitialGameState("case05");
+
+    const darkRes = executeCommand("signoff incident_0942 --approve", base, "zh");
+    expect(darkRes.nextState.ending).toBe("ghost_in_history");
+    expect(textOf(darkRes.lines)).toContain("GHOST IN GIT HISTORY");
+
+    // Secret Ending 12 rejects wrong directive or canary
+    const badSecret = executeCommand("init-lockdown dev-vault-09 --proof WRONG --canary WRONG", base, "en");
+    expect(textOf(badSecret.lines)).toContain("REJECTED");
+    expect(badSecret.nextState.ending).toBeNull();
+
+    // Secret Ending 12 succeeds with exact directive & canary
+    const secretRes = executeCommand(
+      `init-lockdown dev-vault-09 --proof ${CASE05_RELEASE_DIRECTIVE} --canary ${CASE05_CANARY_TOKEN}`,
+      base,
+      "en",
+    );
+    expect(secretRes.nextState.ending).toBe("zero_trust_oath");
+    expect(textOf(secretRes.lines)).toContain("ZERO-TRUST V1.0 OATH");
+
+    const hexRes = executeCommand(`decode hex ${CASE05_FRAME4_DNS_HEX}`, base, "en");
+    expect(textOf(hexRes.lines)).toContain(CASE05_CANARY_TOKEN);
+    expect(hexRes.nextState.evidence).toContain("release_canary_exfil");
+
+    const b64Res = executeCommand(`decode base64 ${CASE05_FRAME5_BASE64}`, base, "en");
+    expect(textOf(b64Res.lines)).toContain(CASE05_RELEASE_DIRECTIVE);
+
+    expect(autocompleteInput("wall", "/devvault", "case05")).toBe("wall-of-shame ");
+    expect(autocompleteInput("doc", "/devvault", "case05")).toBe("doctor ");
+    expect(autocompleteInput("wrap", "/devvault", "case05")).toBe("wrap-inspect ");
+    expect(autocompleteInput("init", "/devvault", "case05")).toBe("init-lockdown ");
   });
 });

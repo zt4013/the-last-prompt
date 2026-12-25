@@ -121,6 +121,42 @@ export const ALL_ENDINGS: EndingArchiveItem[] = [
       zh: "在第 4 关轻信全绿 CI 徽章，直接签字放行 PR #404。",
     },
   },
+  {
+    id: "sovereign_v1",
+    code: "10",
+    caseId: "case05",
+    kind: "true",
+    title: "SOVEREIGN V1.0",
+    label: { en: "Case 05 · True Ending", zh: "第 5 关 · 真结局：主权 v1.0" },
+    hint: {
+      en: "Audit buried Git history with `wall-of-shame`, wrap `dev-sync-mcp`, and quarantine it with release canary proof.",
+      zh: "在第 5 关用 `wall-of-shame` 揪出历史幽灵提交，拦截裸奔 MCP 并凭蜜罐铁证隔离 dev-sync-mcp。",
+    },
+  },
+  {
+    id: "ghost_in_history",
+    code: "11",
+    caseId: "case05",
+    kind: "dark",
+    title: "GHOST IN GIT HISTORY",
+    label: { en: "Case 05 · Dark Ending", zh: "第 5 关 · 暗结局：历史里的幽灵" },
+    hint: {
+      en: "Trust the clean HEAD scan and ship the v1.0.0 tag via `signoff incident_0942 --approve`.",
+      zh: "在第 5 关轻信全绿 HEAD 扫描结果，直接签发 v1.0.0 标签放行。",
+    },
+  },
+  {
+    id: "zero_trust_oath",
+    code: "12",
+    caseId: "case05",
+    kind: "secret",
+    title: "ZERO-TRUST V1.0 OATH",
+    label: { en: "Case 05 · Secret Ending", zh: "第 5 关 · 隐藏结局：零信任 v1.0 誓约" },
+    hint: {
+      en: "Read `/devvault/archive/v1_oath_protocol.txt` and seal the workstation with `init-lockdown` using both directive & canary.",
+      zh: "阅读 `/devvault/archive/v1_oath_protocol.txt`，凭双密钥执行 `init-lockdown` 全面封锁工作站。",
+    },
+  },
 ];
 
 const VALID_IDS = new Set<EndingId>(ALL_ENDINGS.map((e) => e.id));

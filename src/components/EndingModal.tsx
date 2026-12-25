@@ -142,10 +142,52 @@ const ENDING_COPY: Record<EndingId, EndingCopy> = {
       zh: "你轻信了全绿通过的 CI 徽章，签字合入了 PR #404。08:15:00 UTC，所有边缘网关顺着跨源 SSE 重定向将生产环境的 `Authorization: Bearer` 凭据直传近地轨道——而那条写入 `.canarywirerc.json` 的豁免规则，会让安全警报一直沉默到 2099 年 12 月 31 日。",
     },
     bridgeDesc: {
-      en: "Tampered suppression files can blind your entire CI pipeline. Bypass local waivers and audit every raw finding with CanaryWire v0.4.0:",
-      zh: "被篡改的抑制配置足以让整条 CI 流水线失明。在真实项目中随时用 CanaryWire v0.4.0 的 `--no-config` 穿透豁免、核验原始告警：",
+      en: "Tampered suppression files can blind your entire CI pipeline. Bypass local waivers and audit every raw finding with CanaryWire v1.0.0:",
+      zh: "被篡改的抑制配置足以让整条 CI 流水线失明。在真实项目中随时用 CanaryWire v1.0.0 的 `--no-config` 穿透豁免、核验原始告警：",
     },
-    bridgeCmd: "npx canarywire@0.4.0 scan --no-config",
+    bridgeCmd: "npx canarywire@1.0.0 scan --no-config",
+  },
+  sovereign_v1: {
+    isGood: true,
+    kicker: { en: "ENDING 10 // CASE 05 TRUE ENDING", zh: "结局 10 // 第 5 关真结局：主权 v1.0" },
+    title: "SOVEREIGN V1.0",
+    body: {
+      en: "Three seconds before the 09:50:00Z release window, you caught reverted commit `9a4e21c` with `wall-of-shame`, diagnosed bare stdio MCPs with `doctor`, intercepted live tool poisoning with `wrap-inspect`, and quarantined `dev-sync-mcp` using `CW-CANARY-1000-V1`. A clean HEAD means nothing until you audit history and wrap runtime.",
+      zh: "在 09:50:00Z 打标窗口前三秒，你用 `wall-of-shame` 揪出已回滚却仍埋在 .git 里的 `9a4e21c`，用 `doctor` 查出裸奔的 stdio MCP，用 `wrap-inspect` 现场拦截工具返回注入，并凭 `CW-CANARY-1000-V1` 隔离了 `dev-sync-mcp`。历史未审、运行时裸奔时，绿灯 HEAD 毫无意义。",
+    },
+    bridgeDesc: {
+      en: "Case 05 mirrors CanaryWire v1.0.0's real-world `--wall-of-shame` git history dry-run, `wrap` runtime firewall, and one-command `init` / `doctor` (inspired by @jonlange_):",
+      zh: "第 5 关全部对应 CanaryWire v1.0.0 真实能力：`--wall-of-shame` 历史回溯、`wrap` 运行时防火墙与一键 `init`/`doctor`（灵感源自 @jonlange_）：",
+    },
+    bridgeCmd: "npx canarywire@1.0.0 scan --wall-of-shame",
+  },
+  ghost_in_history: {
+    isGood: false,
+    kicker: { en: "ENDING 11 // CASE 05 DARK ENDING", zh: "结局 11 // 第 5 关暗结局：历史里的幽灵" },
+    title: "GHOST IN GIT HISTORY",
+    body: {
+      en: "You trusted the spotless A+ scan on `HEAD` and approved the `v1.0.0` release tag. At 09:50:00Z, unwrapped `dev-sync-mcp` pulled reverted commit `9a4e21c` straight out of `.git/objects` and injected its payload into every downstream release tarball.",
+      zh: "你轻信了 `HEAD` 的 A+ 全绿扫描结果并签发了 `v1.0.0` 标签。09:50:00Z，裸奔的 `dev-sync-mcp` 直接从 `.git/objects` 读出被回滚的 `9a4e21c`，把后门注入了每一份下游发行包。",
+    },
+    bridgeDesc: {
+      en: "Never assume a clean working tree means a clean repo history. Dry-run your Git history locally with zero telemetry:",
+      zh: "工作区干净绝不代表 Git 历史干净。用 CanaryWire v1.0.0 零上传回溯你的提交历史（默认退出码 0 不破坏 CI）：",
+    },
+    bridgeCmd: "npx canarywire@1.0.0 scan --wall-of-shame --html -o shame.html",
+  },
+  zero_trust_oath: {
+    isGood: true,
+    kicker: { en: "SECRET ENDING 12 // v1.0.0 GRAND FINALE", zh: "隐藏结局 12 // v1.0.0 终极大结局：零信任誓约" },
+    title: "ZERO-TRUST V1.0 OATH",
+    body: {
+      en: "Combining `TAG-V100-FINAL` and `CW-CANARY-1000-V1`, you didn't just stop one process — you locked down the entire workstation with `canarywire init --global --with-baseline`, wrapped every stdio MCP server with reversible backups, fenced `.git/hooks/pre-commit`, and verified all five standalone binaries against `SHA256SUMS.txt`. The AEGIS-9 5-Case Saga is complete.",
+      zh: "你集齐指令码 `TAG-V100-FINAL` 与蜜罐 `CW-CANARY-1000-V1`，不止封死了一个进程，而是用 `canarywire init --global --with-baseline` 全面加固工作站、为全部 stdio MCP 套上可逆防火墙、挂载围栏式 `pre-commit` hook 并核验三端独立二进制校验和。AEGIS-9 五关全集至此完美收官。",
+    },
+    bridgeDesc: {
+      en: "You unlocked the 12th & Final Secret Ending of THE LAST PROMPT v1.0.0! Protect your real AI workstation in 10 seconds:",
+      zh: "恭喜解锁《最后一条指令 v1.0.0》全部 12 结局中的终极隐藏结局！10 秒保护你自己的真实 AI 开发环境：",
+    },
+    bridgeCmd: "npx canarywire@1.0.0 doctor",
   },
 };
 
@@ -171,7 +213,7 @@ export const EndingModal: React.FC<EndingModalProps> = ({
 
   const shareOnX = () => {
     const caseNum = state.caseId.replace("case0", "0");
-    const tweetText = `Unlocked "${copy.title}" in THE LAST PROMPT (Case ${caseNum} · ${state.evidence.length}/5 pins · ${elapsedSec}s) — a playable AI Agent & MCP cyber-forensics thriller powered by CanaryWire v0.4.0 by @Alexriyp!\n\nPlay free in browser: https://zt4013.github.io/the-last-prompt/`;
+    const tweetText = `Unlocked "${copy.title}" in THE LAST PROMPT v1.0.0 (Case ${caseNum} · ${state.evidence.length}/5 pins · ${elapsedSec}s) — a playable 5-case AI Agent & MCP cyber-forensics thriller powered by CanaryWire v1.0.0 by @Alexriyp!\n\nPlay free in browser: https://zt4013.github.io/the-last-prompt/`;
     navigator.clipboard?.writeText(tweetText).catch(() => {});
     setShared(true);
     setTimeout(() => setShared(false), 2200);
@@ -232,7 +274,7 @@ export const EndingModal: React.FC<EndingModalProps> = ({
         {/* Real-world CanaryWire Bridge */}
         <div className="bridge-box">
           <div style={{ fontFamily: "var(--mono)", fontSize: 11.5, color: "#38bdf8", fontWeight: 800, letterSpacing: 1 }}>
-            {lang === "zh" ? "真实世界彩蛋 · CANARYWIRE v0.4 开源安全审计工具" : "REAL-WORLD BRIDGE · CANARYWIRE v0.4 OPEN-SOURCE CLI"}
+            {lang === "zh" ? "真实世界彩蛋 · CANARYWIRE v1.0 开源安全审计工具" : "REAL-WORLD BRIDGE · CANARYWIRE v1.0 OPEN-SOURCE CLI"}
           </div>
           <p style={{ fontSize: 13, color: "#cbd5e1", margin: "6px 0 10px", lineHeight: 1.5 }}>{copy.bridgeDesc[lang]}</p>
           <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 10 }}>
@@ -299,6 +341,14 @@ export const EndingModal: React.FC<EndingModalProps> = ({
               onClick={() => onSwitchCase("case04")}
             >
               {lang === "zh" ? "前往第 4 关：幽灵端点 →" : "Proceed to Case 04 →"}
+            </button>
+          ) : state.caseId === "case04" ? (
+            <button
+              className="hud-btn"
+              style={{ borderColor: "#34d399", color: "#34d399", background: "rgba(52,211,153,0.12)" }}
+              onClick={() => onSwitchCase("case05")}
+            >
+              {lang === "zh" ? "前往第 5 关：历史耻辱墙 →" : "Proceed to Case 05 (v1.0 Finale) →"}
             </button>
           ) : (
             <button

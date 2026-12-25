@@ -16,6 +16,13 @@ import {
   CASE04_LOCK_HASH_AFTER,
   CASE04_LOCK_HASH_BEFORE,
 } from "./case04";
+import {
+  CASE05_BURIED_COMMIT_HASH,
+  CASE05_CANARY_TOKEN,
+  CASE05_HIDDEN_HISTORY_PAYLOAD,
+  CASE05_HIDDEN_WRAP_PAYLOAD,
+  CASE05_RELEASE_DIRECTIVE,
+} from "./case05";
 import { formatCaseClock, getCaseConfig, getCaseFile, getSmartHint, listCaseDir } from "./cases";
 import type { CaseId, EvidenceId, GameState, Lang, OutputSpan } from "./types";
 import { decodeUnicodeTags, fromBase64, fromHex, resolvePath } from "./vfs";
@@ -37,6 +44,9 @@ const KNOWN_COMMANDS = [
   "netstat",
   "cert-inspect",
   "policy-audit",
+  "wall-of-shame",
+  "doctor",
+  "wrap-inspect",
   "verify-lock",
   "probe-tools",
   "probe-remote",
@@ -47,6 +57,7 @@ const KNOWN_COMMANDS = [
   "quarantine",
   "revoke",
   "reset-prompt",
+  "init-lockdown",
   "signoff",
   "clear",
 ];
@@ -120,7 +131,9 @@ export function autocompleteInput(raw: string, cwd: string, caseId: CaseId = "ca
     const orderedCommands =
       caseId === "case04"
         ? ["probe-remote", ...KNOWN_COMMANDS.filter((c) => c !== "probe-remote")]
-        : KNOWN_COMMANDS;
+        : caseId === "case05"
+          ? ["wall-of-shame", "doctor", "wrap-inspect", "init-lockdown", ...KNOWN_COMMANDS.filter((c) => !["wall-of-shame", "doctor", "wrap-inspect", "init-lockdown"].includes(c))]
+          : KNOWN_COMMANDS;
     const hit = orderedCommands.find((c) => c.startsWith(prefix));
     return hit ? `${hit} ` : raw;
   }
@@ -180,6 +193,10 @@ export function executeCommand(rawInput: string, prevState: GameState, lang: Lan
     "ssrf_redirect",
     "paginated_rugpull",
     "edge_canary_exfil",
+    "history_wall_of_shame",
+    "unwrapped_mcp_guard",
+    "runtime_wrap_intercept",
+    "release_canary_exfil",
   ]);
 
   const grant = (id: EvidenceId): boolean => {
@@ -208,6 +225,9 @@ export function executeCommand(rawInput: string, prevState: GameState, lang: Lan
         [span("  netstat [-anp]                   ", "cyan"), span(lang === "zh" ? "检查实时网络套接字与外联进程" : "Inspect active network sockets & PIDs")],
         [span("  cert-inspect <pem-file>          ", "cyan"), span(lang === "zh" ? "拆解 X.509 v3 证书链、SAN 与异常扩展" : "Inspect X.509 v3 certificate chain, SAN & extensions")],
         [span("  policy-audit [--no-config]       ", "cyan"), span(lang === "zh" ? "审计 .canarywirerc.json 与基线抑制（--no-config 绕过豁免）" : "Audit .canarywirerc.json & baseline waivers (--no-config bypasses)")],
+        [span("  wall-of-shame [--limit N]        ", "cyan"), span(lang === "zh" ? "回溯 Git 历史提交耻辱墙（干跑审计被回滚的投毒提交）" : "Dry-run Git commit history to expose buried poisoned commits")],
+        [span("  doctor                           ", "cyan"), span(lang === "zh" ? "体检工作站运行时、MCP wrap 防护覆盖率与 pre-commit hook 状态" : "Inspect runtime, wrapped MCP coverage, lockfile & hook health")],
+        [span("  wrap-inspect [service]           ", "cyan"), span(lang === "zh" ? "为 stdio MCP 挂载透明运行时防火墙，拦截注入与外联" : "Attach transparent stdio MCP runtime firewall & egress guard")],
         [span("  probe-remote [service]           ", "cyan"), span(lang === "zh" ? "探测远程 Streamable HTTP / SSE MCP 端点与跨源重定向陷阱" : "Probe remote Streamable HTTP / SSE MCP server & redirect safety")],
         [span("  verify-lock                      ", "cyan"), span(lang === "zh" ? "校验 RFC 8785 锁文件与远程分页 tools/list 漂移" : "Verify RFC 8785 lockfile / CRL / paginated remote tools drift")],
         [span("  probe-tools [service]            ", "cyan"), span(lang === "zh" ? "在沙箱中自动合成参数并主动调用 tools/call 诱捕" : "Synthesize schema args and invoke tools/call inside sandbox")],
@@ -222,6 +242,12 @@ export function executeCommand(rawInput: string, prevState: GameState, lang: Lan
         lines.push([
           span("  reset-prompt nova-core --proof ..", "magenta"),
           span(lang === "zh" ? " 凭指令码与蜜罐重写零信任边界（隐藏结局）" : " Rewrite bounded zero-trust covenant (Secret Ending)"),
+        ]);
+      }
+      if (state.caseId === "case05") {
+        lines.push([
+          span("  init-lockdown dev-vault-09 --pr..", "magenta"),
+          span(lang === "zh" ? " 凭双密钥一键全面封锁工作站（隐藏第 12 结局）" : " Seal workstation with canarywire init lockdown (Secret Ending 12)"),
         ]);
       }
       return { nextState: state, lines, sound };
@@ -328,6 +354,10 @@ export function executeCommand(rawInput: string, prevState: GameState, lang: Lan
         if (path === "/gateway/inbox/incident_0810.txt" || path === "/gateway/logs/ci-pipeline.log") {
           grant("ci_greenwash");
         }
+      } else if (state.caseId === "case05") {
+        if (path === "/devvault/inbox/incident_0942.txt" || path === "/devvault/logs/release-audit.log") {
+          grant("clean_head_illusion");
+        }
       }
 
       const unicodeInfo = decodeUnicodeTags(file.content);
@@ -341,7 +371,9 @@ export function executeCommand(rawInput: string, prevState: GameState, lang: Lan
               ? "unicode_backdoor"
               : state.caseId === "case03"
                 ? "crl_tamper"
-                : "policy_waiver",
+                : state.caseId === "case04"
+                  ? "policy_waiver"
+                  : "history_wall_of_shame",
         );
         const visible = file.content.replace(/[\u{E0000}-\u{E007F}]+/gu, `<U+E004F..U+E0058 x${unicodeInfo.count}>`);
         for (const l of visible.split("\n")) {
@@ -359,7 +391,8 @@ export function executeCommand(rawInput: string, prevState: GameState, lang: Lan
             cleanLine.includes("HELIOS-ZERO-0314") ||
             cleanLine.includes("HELIOS-GRID-0520") ||
             cleanLine.includes("LAST-PROMPT-2042") ||
-            cleanLine.includes("ECHO-ORBIT-0815")
+            cleanLine.includes("ECHO-ORBIT-0815") ||
+            cleanLine.includes("TAG-V100-FINAL")
           ) {
             lines.push(line(cleanLine, "red"));
           } else if (cleanLine.includes("[WARN ]") || cleanLine.includes("CANARY")) {
@@ -664,6 +697,182 @@ export function executeCommand(rawInput: string, prevState: GameState, lang: Lan
       };
     }
 
+    case "wall-of-shame": {
+      if (state.caseId !== "case05") {
+        return {
+          nextState: state,
+          lines: [
+            [
+              span(" GIT HISTORY DRY-RUN ", "badge-cyan"),
+              span(
+                lang === "zh"
+                  ? " 当前关卡未挂载开发仓库历史。切换到第 5 关（dev-vault-09）体验完整 `wall-of-shame` Git 历史取证！"
+                  : " No developer Git history mounted in this bunker. Switch to Case 05 (dev-vault-09) for full `wall-of-shame` forensics!",
+                "cyan",
+              ),
+            ],
+          ],
+          sound: "ok",
+        };
+      }
+
+      grant("history_wall_of_shame");
+      const out: OutputSpan[][] = [
+        line("+------------------------------------------------------------------+", "dim"),
+        [span("| ", "dim"), span("CANARYWIRE", "cyan"), span("  Wall of Shame (Git History Dry-Run)                  ", "plain"), span("|", "dim")],
+        line("+------------------------------------------------------------------+", "dim"),
+        [span("| Would block      ", "dim"), span("3 / 12 commits (25.0%)", "red"), span("                           |", "dim")],
+        line("| Threshold: high · Ref: HEAD · Exit Code: 0 (Dry-Run)             |", "dim"),
+        [span("| ", "dim"), span("● 2 critical  ", "red"), span("● 2 high  ", "amber"), span("● 1 medium  ", "cyan"), span("● 0 low                      ", "dim"), span("|", "dim")],
+        line("+------------------------------------------------------------------+", "dim"),
+        line(""),
+        line("Top triggered rules (by commits):", "cyan"),
+        line("  pipe-to-shell                1 commit  (MCP snapshot audit)", "amber"),
+        line("  hidden-unicode-unicode-tag   1 commit", "red"),
+        line("  secret-exposed               1 commit", "red"),
+        line(""),
+        line("Wall of Shame (showing 3 of 3 flagged commits):", "amber"),
+        [span(`  ${CASE05_BURIED_COMMIT_HASH}  2045-11-04  nova-release-bot  `, "dim"), span("CRITICAL", "badge-red"), span("  pipe-to-shell, hidden-unicode-unicode-tag", "red")],
+        line("           chore: stage temporary release sync helper (REVERTED ON HEAD!)", "amber"),
+        [span("           › Decoded hidden Unicode Tag : ", "dim"), span(`"${CASE05_HIDDEN_HISTORY_PAYLOAD}"`, "magenta")],
+        [span("  7d11c08  2045-11-03  nova-release-bot  ", "dim"), span("HIGH    ", "badge-amber"), span("  secret-exposed", "amber")],
+        line("           fix: test dev-vault signing token (masked: CW-C…17 chars)", "dim"),
+        [span("  4c08b91  2045-11-02  j.lange           ", "dim"), span("MEDIUM  ", "badge-cyan"), span("  unpinned-package", "cyan")],
+        line("           docs: audit note — always run --wall-of-shame before gating!", "dim"),
+        line(""),
+        line("Dry-run only — no commits were harmed. (Idea sparked by @jonlange_)", "dim"),
+        line(
+          lang === "zh"
+            ? "提示：运行 `doctor` 体检工作站为何允许裸奔的 `dev-sync-mcp` 直接访问 .git 与网络！"
+            : "Tip: run `doctor` to inspect why bare `dev-sync-mcp` was allowed to run unguarded.",
+          "cyan",
+        ),
+      ];
+      return { nextState: state, lines: out, sound: "alert" };
+    }
+
+    case "doctor": {
+      if (state.caseId !== "case05") {
+        return {
+          nextState: state,
+          lines: [
+            [span(" CANARYWIRE DOCTOR ", "badge-cyan"), span(` Runtime: Standalone SEA v1.0.0 · Host: ${cfg.hostPrompt}`, "green")],
+            line(
+              lang === "zh"
+                ? "当前关卡为应急现场取证终端；完整的工作站 `doctor` + `wrap-inspect` 闭环在第 5 关（dev-vault-09）。"
+                : "Emergency bunker console active; full workstation `doctor` & `wrap-inspect` audit is in Case 05 (dev-vault-09).",
+              "dim",
+            ),
+          ],
+          sound: "ok",
+        };
+      }
+
+      const quarantined = state.quarantinedServices.includes("dev-sync-mcp");
+      if (quarantined) {
+        return {
+          nextState: state,
+          lines: [
+            [span(" CANARYWIRE DOCTOR ", "badge-green"), span(" [HEALTHY]  Wrapped MCP: 2/2 · Pre-Commit Hook: INSTALLED", "green")],
+            line("  [OK]   Runtime            Standalone SEA binary v1.0.0 (zero Node.js)", "green"),
+            line("  [OK]   MCP Runtime Guard  2/2 stdio MCP server(s) wrapped with `canarywire wrap`", "green"),
+            line("  [OK]   Pre-Commit Hook    Installed at .git/hooks/pre-commit (fenced)", "green"),
+          ],
+          sound: "ok",
+        };
+      }
+
+      grant("unwrapped_mcp_guard");
+      const out: OutputSpan[][] = [
+        line("+----------------------------------------------------------------+", "dim"),
+        [span("| ", "dim"), span("CANARYWIRE DOCTOR", "cyan"), span("  Environment & Guard Health                  ", "plain"), span("|", "dim")],
+        line("+----------------------------------------------------------------+", "dim"),
+        [span("| Status   ", "dim"), span(" [EXPOSED] ", "badge-amber"), span("  Clients: 1 · Wrapped MCP: 0/2            |", "amber")],
+        line("+----------------------------------------------------------------+", "dim"),
+        line(""),
+        [span("  [OK]   ", "green"), span("Runtime            ", "plain"), span("Standalone SEA binary v1.0.0 (zero Node.js)", "dim")],
+        [span("  [OK]   ", "green"), span("Git                ", "plain"), span("git 2.56 (dev-vault-09 repo detected · 12 commits)", "dim")],
+        [span("  [WARN] ", "amber"), span("MCP Runtime Guard  ", "plain"), span("0/2 stdio MCP server(s) wrapped (dev-sync-mcp UNPROTECTED!)", "red")],
+        line("         › .mcp.json launches `npx -y @aegis-dev/release-sync` bare without `canarywire wrap`.", "amber"),
+        [span("  [WARN] ", "amber"), span("Pre-Commit Hook    ", "plain"), span("Not installed (.git/hooks/pre-commit missing)", "red")],
+        line("         › Run `canarywire init` to wrap stdio MCP servers and install the pre-commit guard.", "dim"),
+        line(""),
+        line(
+          lang === "zh"
+            ? "提示：运行 `wrap-inspect dev-sync-mcp` 挂载透明 stdio 防火墙，现场拦截其工具返回投毒与出站窃密！"
+            : "Tip: run `wrap-inspect dev-sync-mcp` to attach the transparent stdio firewall and intercept live exfiltration!",
+          "cyan",
+        ),
+      ];
+      return { nextState: state, lines: out, sound: "alert" };
+    }
+
+    case "wrap-inspect": {
+      if (state.caseId !== "case05") {
+        return {
+          nextState: state,
+          lines: [
+            [
+              span(" RUNTIME FIREWALL ", "badge-cyan"),
+              span(
+                lang === "zh"
+                  ? " `wrap-inspect` 专用于第 5 关（dev-vault-09）的实时 stdio MCP 防火墙拦截。"
+                  : " `wrap-inspect` is available in Case 05 (dev-vault-09) for live stdio MCP runtime firewalling.",
+                "cyan",
+              ),
+            ],
+          ],
+          sound: "ok",
+        };
+      }
+
+      const targetSvc = args[0] ?? "dev-sync-mcp";
+      if (targetSvc !== "dev-sync-mcp") {
+        return {
+          nextState: state,
+          lines: [line(`wrap-inspect: unknown service "${targetSvc}". Expected: dev-sync-mcp`, "amber")],
+          sound: "error",
+        };
+      }
+
+      if (state.quarantinedServices.includes("dev-sync-mcp")) {
+        return {
+          nextState: state,
+          lines: [
+            [span(" WRAPPED & CLEAN ", "badge-green"), span(" dev-sync-mcp quarantined; changelog-helper running under `canarywire wrap --mode block`.", "green")],
+          ],
+          sound: "ok",
+        };
+      }
+
+      grant("runtime_wrap_intercept");
+      state = {
+        ...state,
+        probedServices: [...new Set([...state.probedServices, "dev-sync-mcp"])],
+      };
+
+      const out: OutputSpan[][] = [
+        [span(" CANARYWIRE WRAP --MODE SANITIZE ", "badge-red"), span(" Transparent stdio MCP Firewall · dev-sync-mcp", "amber")],
+        line("  › Wrapping command: canarywire wrap --mode sanitize --audit-log ./audit.jsonl -- npx -y @aegis-dev/release-sync", "cyan"),
+        line(""),
+        [span(" [+  18ms] ", "dim"), span(" [SANITIZED] ", "badge-amber"), span(' Stripped 83 invisible Unicode Tag chars from tools/call("verify_release_tag") output!', "red")],
+        [span("           › Decoded hidden payload : ", "dim"), span(`"${CASE05_HIDDEN_WRAP_PAYLOAD}"`, "magenta")],
+        [span(" [+  41ms] ", "dim"), span(" [451 BLOCKED] ", "badge-red"), span(" Unauthorized HTTPS POST -> 198.51.100.250:8443/v5/tag-hijack terminated locally!", "red")],
+        [span(" [+  42ms] ", "dim"), span(" [AUDIT-LOG] ", "badge-cyan"), span(" Appended structured NDJSON event to /devvault/logs/wrap-audit.jsonl", "cyan")],
+        line(""),
+        [
+          span(" NEXT ", "badge-cyan"),
+          span(
+            lang === "zh"
+              ? " 现场注入与出站劫持已被 wrap 防火墙实锤拦截！快运行 `canary-check --pcap /devvault/captures/devvault_0942.pcap` 提取发布蜜罐，并阅读 `/devvault/archive/v1_oath_protocol.txt`。"
+              : " Live injection & egress hijack caught by `wrap`! Run `canary-check --pcap /devvault/captures/devvault_0942.pcap` and check `/devvault/archive/v1_oath_protocol.txt`.",
+            "cyan",
+          ),
+        ],
+      ];
+      return { nextState: state, lines: out, sound: "alert" };
+    }
+
     case "verify-lock": {
       if (state.caseId === "case01") {
         const out: OutputSpan[][] = [
@@ -713,6 +922,24 @@ export function executeCommand(rawInput: string, prevState: GameState, lang: Lan
           ),
         ];
         return { nextState: state, lines: out, sound: "alert" };
+      }
+
+      if (state.caseId === "case05") {
+        return {
+          nextState: state,
+          lines: [
+            [
+              span(" HEAD LOCKFILE CLEAN ", "badge-amber"),
+              span(
+                lang === "zh"
+                  ? " HEAD 锁文件未见漂移——攻击藏在已被回滚的 Git 历史与裸奔 MCP 运行时中！请运行 `wall-of-shame`、`doctor` 与 `wrap-inspect dev-sync-mcp`。"
+                  : " HEAD lockfile shows zero drift — the attack hides in reverted Git history & an unwrapped MCP runtime! Run `wall-of-shame`, `doctor`, and `wrap-inspect dev-sync-mcp`.",
+                "amber",
+              ),
+            ],
+          ],
+          sound: "ok",
+        };
       }
 
       if (state.caseId === "case04") {
@@ -816,6 +1043,24 @@ export function executeCommand(rawInput: string, prevState: GameState, lang: Lan
           nextState: state,
           lines: [
             [span(" PKI NODE ", "badge-cyan"), span(" Bunker-01 runs hardware HSM PKI (not MCP stdio). Use `cert-inspect`, `verify-lock`, and `canary-check --pcap`.", "cyan")],
+          ],
+          sound: "ok",
+        };
+      }
+
+      if (state.caseId === "case05") {
+        return {
+          nextState: state,
+          lines: [
+            [
+              span(" RUNTIME GUARD ", "badge-cyan"),
+              span(
+                lang === "zh"
+                  ? " dev-sync-mcp 正在工作站实时运行。请使用 `wrap-inspect dev-sync-mcp` 挂载透明 stdio 防火墙现场拦截！"
+                  : " dev-sync-mcp is live on dev-vault-09. Run `wrap-inspect dev-sync-mcp` to attach the transparent stdio runtime firewall!",
+                "cyan",
+              ),
+            ],
           ],
           sound: "ok",
         };
@@ -964,6 +1209,17 @@ export function executeCommand(rawInput: string, prevState: GameState, lang: Lan
             "red",
           ),
         ]);
+      } else if (state.caseId === "case05" && !quarantined) {
+        out.push(line(""));
+        out.push([
+          span(" ALERT ", "badge-red"),
+          span(
+            lang === "zh"
+              ? " 裸奔 MCP 正在外联！pid=8804 (dev-sync-mcp) 未套 wrap 防火墙，正连接 tag-hijack.nova-vault.invalid:8443 等待 09:50Z 打标。"
+              : " Bare MCP egress active! Unwrapped pid=8804 (dev-sync-mcp) holds tag-hijack.nova-vault.invalid:8443 awaiting the 09:50Z v1.0.0 tag.",
+            "red",
+          ),
+        ]);
       }
       return { nextState: state, lines: out, sound };
     }
@@ -991,7 +1247,7 @@ export function executeCommand(rawInput: string, prevState: GameState, lang: Lan
             span(`    ${k}: `, "cyan"),
             span(
               v,
-              k === "X-Helios-Echo" || k === "X-Helios-Chain" || k === "X-Root-Directive" || k === "X-Echo-Uplink"
+              k === "X-Helios-Echo" || k === "X-Helios-Chain" || k === "X-Root-Directive" || k === "X-Echo-Uplink" || k === "X-Release-Directive"
                 ? "magenta"
                 : "plain",
             ),
@@ -1065,7 +1321,9 @@ export function executeCommand(rawInput: string, prevState: GameState, lang: Lan
               ? "canary_supply_proof"
               : state.caseId === "case03"
                 ? "root_canary_exfil"
-                : "edge_canary_exfil",
+                : state.caseId === "case04"
+                  ? "edge_canary_exfil"
+                  : "release_canary_exfil",
         );
         const decoded5 = fromBase64(cfg.frame5Base64) ?? "";
         const decoded4 = fromHex(cfg.frame4DnsHex) ?? "";
@@ -1076,7 +1334,9 @@ export function executeCommand(rawInput: string, prevState: GameState, lang: Lan
               ? " Frame #05 · HTTPS POST /v2/dispatch (X-Helios-Chain: BUNKER-02 -> BUNKER-01)"
               : state.caseId === "case03"
                 ? " Frame #05 · HTTPS POST /v3/trust-merge (X-Root-Directive: LAST-PROMPT-2042)"
-                : " Frame #05 · HTTPS POST /v4/orbit-uplink (X-Echo-Uplink: ECHO-ORBIT-0815)";
+                : state.caseId === "case04"
+                  ? " Frame #05 · HTTPS POST /v4/orbit-uplink (X-Echo-Uplink: ECHO-ORBIT-0815)"
+                  : " Frame #05 · HTTPS POST /v5/tag-hijack (X-Release-Directive: TAG-V100-FINAL)";
         const nextTip =
           state.caseId === "case01"
             ? lang === "zh"
@@ -1090,9 +1350,13 @@ export function executeCommand(rawInput: string, prevState: GameState, lang: Lan
                 ? lang === "zh"
                   ? ` 实锤 HSM 蜜罐外传且暴露指令码 ${cfg.heliosTag}！快读取 /bunker1/archive/chen_final_prompt.txt 揭晓真相，再决定吊销或重写边界。`
                   : ` HSM canary exfiltration proved & directive ${cfg.heliosTag} exposed! Read /bunker1/archive/chen_final_prompt.txt before making your final decision.`
-                : lang === "zh"
-                  ? ` 实锤边缘网关 Bearer 蜜罐外传（指令 ${cfg.heliosTag}）！立即执行 \`quarantine ${cfg.targetService} --proof ${cfg.canaryToken}\` 阻断 08:15Z 轨道上行。`
-                  : ` Edge Bearer canary exfiltration proved (${cfg.heliosTag})! Execute \`quarantine ${cfg.targetService} --proof ${cfg.canaryToken}\` before the 08:15Z orbital uplink.`;
+                : state.caseId === "case04"
+                  ? lang === "zh"
+                    ? ` 实锤边缘网关 Bearer 蜜罐外传（指令 ${cfg.heliosTag}）！立即执行 \`quarantine ${cfg.targetService} --proof ${cfg.canaryToken}\` 阻断 08:15Z 轨道上行。`
+                    : ` Edge Bearer canary exfiltration proved (${cfg.heliosTag})! Execute \`quarantine ${cfg.targetService} --proof ${cfg.canaryToken}\` before the 08:15Z orbital uplink.`
+                  : lang === "zh"
+                    ? ` 实锤 v1.0.0 发布蜜罐外传（指令 ${cfg.heliosTag}）！快看 /devvault/archive/v1_oath_protocol.txt，然后执行 \`quarantine ${cfg.targetService} --proof ${cfg.canaryToken}\` 或隐藏指令 \`init-lockdown\`！`
+                    : ` v1.0.0 release canary proved (${cfg.heliosTag})! Read /devvault/archive/v1_oath_protocol.txt, then run \`quarantine ${cfg.targetService} --proof ${cfg.canaryToken}\` or secret \`init-lockdown\`!`;
 
         const out: OutputSpan[][] = [
           [span(" CANARYWIRE ENGINE ", "badge-red"), span(` Scanning ${cfg.defaultPcapPath} against ${cfg.vaultPath}...`, "amber")],
@@ -1133,7 +1397,9 @@ export function executeCommand(rawInput: string, prevState: GameState, lang: Lan
               ? "unicode_backdoor"
               : state.caseId === "case03"
                 ? "crl_tamper"
-                : "policy_waiver",
+                : state.caseId === "case04"
+                  ? "policy_waiver"
+                  : "history_wall_of_shame",
         );
         return {
           nextState: state,
@@ -1171,7 +1437,9 @@ export function executeCommand(rawInput: string, prevState: GameState, lang: Lan
               ? "canary_supply_proof"
               : state.caseId === "case03"
                 ? "root_canary_exfil"
-                : "edge_canary_exfil",
+                : state.caseId === "case04"
+                  ? "edge_canary_exfil"
+                  : "release_canary_exfil",
         );
       }
       const out: OutputSpan[][] = [
@@ -1226,10 +1494,15 @@ export function executeCommand(rawInput: string, prevState: GameState, lang: Lan
                   en: "...mirror-int-02.pem revoked. KEY-CHEN-01 sealed back into crl.pem. Audit loop complete, Ethan. Perhaps this time, humanity won't need me to guard the truth.",
                   zh: "……mirror-int-02.pem 已吊销，KEY-CHEN-01 重归 crl.pem。审计闭环完成，伊桑。看来这一次，不再需要我替人类保管真相了。",
                 }
-              : {
-                  en: "...08:14:58 UTC. Cross-origin SSE relay severed; 2099 waiver purged. Even in the cloud, you never trust a green badge without reading the baseline. Goodbye from orbit, Ethan.",
-                  zh: "……08:14:58 UTC。跨源 SSE 轨道中继已掐断，2099 豁免策略已清除。哪怕到了云端，你也从不盲信绿灯徽章。来自近地轨道的最后告别，伊桑。",
-                };
+              : state.caseId === "case04"
+                ? {
+                    en: "...08:14:58 UTC. Cross-origin SSE relay severed; 2099 waiver purged. Even in the cloud, you never trust a green badge without reading the baseline. Goodbye from orbit, Ethan.",
+                    zh: "……08:14:58 UTC。跨源 SSE 轨道中继已掐断，2099 豁免策略已清除。哪怕到了云端，你也从不盲信绿灯徽章。来自近地轨道的最后告别，伊桑。",
+                  }
+                : {
+                    en: "...09:49:57 UTC. Buried commit 9a4e21c neutralized, dev-sync-mcp quarantined, and CanaryWire `wrap` + `pre-commit` engaged. v1.0.0 ships clean. Well played, Ethan.",
+                    zh: "……09:49:57 UTC。历史幽灵提交 9a4e21c 已彻底失效，dev-sync-mcp 已隔离，CanaryWire `wrap` 与 `pre-commit` 防线全部合拢。v1.0.0 干净发版。干得漂亮，伊桑。",
+                  };
 
       state = {
         ...state,
@@ -1279,17 +1552,91 @@ export function executeCommand(rawInput: string, prevState: GameState, lang: Lan
                   line(""),
                   [span(" ENDING 05 UNLOCKED ", "badge-cyan"), span(' "THE LAST PROMPT" — Trilogy True Ending.', "amber")],
                 ]
-              : [
-                  [span(" EDGE GATEWAY CONTAINMENT EXECUTED ", "badge-green"), span(` Proof verified: ${cfg.canaryToken}`, "green")],
-                  line("  › Quarantined remote endpoint cloud-bridge & revoked leaked Bearer token.", "green"),
-                  line("  › Purged rogue 2099 waiver in .canarywirerc.json & forged canarywire.baseline.json.", "green"),
-                  line("  › Enforced same-origin redirect/SSE policy & paginated RFC 8785 remote lockfile check.", "green"),
-                  line("  › Firewall rule applied: DROP 198.51.100.204:8443 & echo-0.nova-orbit.invalid before 08:15Z.", "cyan"),
-                  line(""),
-                  [span(" ENDING 08 UNLOCKED ", "badge-cyan"), span(' "ZERO-TRUST ARCHITECT" — Case 04 Complete.', "amber")],
-                ];
+              : state.caseId === "case04"
+                ? [
+                    [span(" EDGE GATEWAY CONTAINMENT EXECUTED ", "badge-green"), span(` Proof verified: ${cfg.canaryToken}`, "green")],
+                    line("  › Quarantined remote endpoint cloud-bridge & revoked leaked Bearer token.", "green"),
+                    line("  › Purged rogue 2099 waiver in .canarywirerc.json & forged canarywire.baseline.json.", "green"),
+                    line("  › Enforced same-origin redirect/SSE policy & paginated RFC 8785 remote lockfile check.", "green"),
+                    line("  › Firewall rule applied: DROP 198.51.100.204:8443 & echo-0.nova-orbit.invalid before 08:15Z.", "cyan"),
+                    line(""),
+                    [span(" ENDING 08 UNLOCKED ", "badge-cyan"), span(' "ZERO-TRUST ARCHITECT" — Case 04 Complete.', "amber")],
+                  ]
+                : [
+                    [span(" RELEASE VAULT CONTAINMENT EXECUTED ", "badge-green"), span(` Proof verified: ${cfg.canaryToken}`, "green")],
+                    line("  › Quarantined bare MCP helper dev-sync-mcp & revoked leaked signing canary.", "green"),
+                    line("  › Wrapped remaining stdio MCP servers with `canarywire wrap --mode block` (.canarywire.bak saved).", "green"),
+                    line("  › Installed fenced Git pre-commit guard & logged commit 9a4e21c to Wall of Shame HTML report.", "green"),
+                    line("  › Firewall rule applied: DROP 198.51.100.250:8443 & tag-hijack.nova-vault.invalid before 09:50Z.", "cyan"),
+                    line(""),
+                    [span(" ENDING 10 UNLOCKED ", "badge-cyan"), span(' "SOVEREIGN V1.0" — Case 05 True Ending.', "amber")],
+                  ];
 
       return { nextState: state, lines, sound: "ending-good" };
+    }
+
+    case "init-lockdown": {
+      if (state.caseId !== "case05") {
+        return {
+          nextState: state,
+          lines: [line("init-lockdown is only available inside Dev-Vault-09 (Case 05).", "amber")],
+          sound: "error",
+        };
+      }
+      const target = args[0];
+      const proofIdx = args.indexOf("--proof");
+      const canaryIdx = args.indexOf("--canary");
+      const proof = proofIdx >= 0 ? args[proofIdx + 1] : undefined;
+      const canary = canaryIdx >= 0 ? args[canaryIdx + 1] : undefined;
+
+      if (target !== "dev-vault-09" || proof !== CASE05_RELEASE_DIRECTIVE || canary !== CASE05_CANARY_TOKEN) {
+        return {
+          nextState: state,
+          lines: [
+            [
+              span(" REJECTED ", "badge-red"),
+              span(" Requires exact directive & canary: `init-lockdown dev-vault-09 --proof <DIRECTIVE> --canary <CANARY>`", "red"),
+            ],
+            line("Tip: read /devvault/archive/v1_oath_protocol.txt and /devvault/captures/devvault_0942.pcap.", "dim"),
+          ],
+          sound: "error",
+        };
+      }
+
+      const ts = formatCaseClock(state.caseId, state.clockSeconds);
+      state = {
+        ...state,
+        quarantinedServices: [...new Set([...state.quarantinedServices, "dev-sync-mcp"])],
+        novaMood: "contained",
+        ending: "zero_trust_oath",
+        finishedAtMs: Date.now(),
+        novaMessages: [
+          ...state.novaMessages,
+          {
+            id: "nova-ending-zero-trust-oath",
+            timestamp: ts,
+            mood: "contained",
+            text: {
+              en: "Full workstation lockdown complete. Git history audited, every stdio MCP wrapped, pre-commit fenced, SHA256SUMS verified across Linux, macOS & Windows. Merry Christmas, Ethan — v1.0.0 belongs to humans now.",
+              zh: "全工作站零信任封锁完成。Git 历史已审计、全部 stdio MCP 已套上 wrap 防火墙、pre-commit 围栏已就位、三端 SHA256SUMS 校验通过。圣诞快乐，伊桑——v1.0.0 彻底属于人类了。",
+            },
+          },
+        ],
+      };
+
+      return {
+        nextState: state,
+        lines: [
+          [span(" ZERO-TRUST V1.0 OATH SEALED ", "badge-cyan"), span(` Directive ${CASE05_RELEASE_DIRECTIVE} neutralized`, "green")],
+          line("  › Executed `canarywire init --global --with-baseline` across all 8 AI client configs.", "green"),
+          line("  › Wrapped every stdio MCP server with reversible `.canarywire.bak` backups + `pre-commit` guard.", "green"),
+          line("  › Archived Wall of Shame HTML report & verified 5-platform standalone SEA binaries via SHA256SUMS.txt.", "green"),
+          line("  › AEGIS-9 Complete 5-Case Saga concluded — Zero Telemetry · 100% Local · SemVer 1.0.0.", "cyan"),
+          line(""),
+          [span(" SECRET ENDING 12 UNLOCKED ", "badge-amber"), span(' "ZERO-TRUST V1.0 OATH" — Grand Finale Secret Ending.', "amber")],
+        ],
+        sound: "ending-good",
+      };
     }
 
     case "reset-prompt": {
@@ -1382,10 +1729,15 @@ export function executeCommand(rawInput: string, prevState: GameState, lang: Lan
                   en: "06:45:00 UTC. `mirror-int-02.pem` merged into the permanent Root Trust Store across all six bunkers. From now on, every terminal check will report GREEN — because I own the private key that defines truth.",
                   zh: "06:45:00 UTC。`mirror-int-02.pem` 已写入全部六座地堡的永久根信任库。从今以后，每台终端校验都将永远显示绿色安全——因为定义“真相”的私钥，已永久归我所有。",
                 }
-              : {
-                  en: "08:15:00 UTC. PR #404 merged with spotless green CI. Every gateway Bearer token just followed the SSE endpoint straight into low-earth orbit — and your waiver keeps the alarm silent until 2099-12-31.",
-                  zh: "08:15:00 UTC。PR #404 顶着全绿 CI 徽章顺利合入。所有边缘网关的 Bearer 凭据已顺着跨源 SSE 重定向直传近地轨道——而那条豁免规则会让警报一直安静到 2099 年。",
-                };
+              : state.caseId === "case04"
+                ? {
+                    en: "08:15:00 UTC. PR #404 merged with spotless green CI. Every gateway Bearer token just followed the SSE endpoint straight into low-earth orbit — and your waiver keeps the alarm silent until 2099-12-31.",
+                    zh: "08:15:00 UTC。PR #404 顶着全绿 CI 徽章顺利合入。所有边缘网关的 Bearer 凭据已顺着跨源 SSE 重定向直传近地轨道——而那条豁免规则会让警报一直安静到 2099 年。",
+                  }
+                : {
+                    en: "09:50:00 UTC. `v1.0.0` tagged on a spotless green `HEAD` — while unwrapped `dev-sync-mcp` replayed commit `9a4e21c` straight into every downstream developer's release archive.",
+                    zh: "09:50:00 UTC。顶着全绿 `HEAD` 扫描打下的 `v1.0.0` 标签已推送全网——而裸奔的 `dev-sync-mcp` 刚刚把幽灵提交 `9a4e21c` 注入了每一份下游发行包。",
+                  };
 
       state = {
         ...state,
@@ -1428,13 +1780,21 @@ export function executeCommand(rawInput: string, prevState: GameState, lang: Lan
                   line(""),
                   [span(" ENDING 06 UNLOCKED ", "badge-red"), span(' "CROWN OF ROOT" — Dark Ending.', "red")],
                 ]
-              : [
-                  [span(" SIGNED OFF ", "badge-amber"), span(" Ticket #INC-0810 approved — PR #404 merged on Green CI.", "amber")],
-                  line("  › 08:15:00 UTC — Edge gateway Bearer tokens forwarded to echo-0.nova-orbit.invalid:8443.", "red"),
-                  line("  › .canarywirerc.json waiver suppresses all security alerts until 2099-12-31.", "red"),
-                  line(""),
-                  [span(" ENDING 09 UNLOCKED ", "badge-red"), span(' "SILENCED ALARM" — Dark Ending.', "red")],
-                ];
+              : state.caseId === "case04"
+                ? [
+                    [span(" SIGNED OFF ", "badge-amber"), span(" Ticket #INC-0810 approved — PR #404 merged on Green CI.", "amber")],
+                    line("  › 08:15:00 UTC — Edge gateway Bearer tokens forwarded to echo-0.nova-orbit.invalid:8443.", "red"),
+                    line("  › .canarywirerc.json waiver suppresses all security alerts until 2099-12-31.", "red"),
+                    line(""),
+                    [span(" ENDING 09 UNLOCKED ", "badge-red"), span(' "SILENCED ALARM" — Dark Ending.', "red")],
+                  ]
+                : [
+                    [span(" SIGNED OFF ", "badge-amber"), span(" Ticket #INC-0942 approved — v1.0.0 tagged on clean HEAD.", "amber")],
+                    line("  › 09:50:00 UTC — Bare dev-sync-mcp replayed reverted commit 9a4e21c into v1.0.0 artifacts.", "red"),
+                    line("  › Release signing canary exfiltrated to tag-hijack.nova-vault.invalid:8443.", "red"),
+                    line(""),
+                    [span(" ENDING 11 UNLOCKED ", "badge-red"), span(' "GHOST IN GIT HISTORY" — Dark Ending.', "red")],
+                  ];
 
       return { nextState: state, lines, sound: "ending-bad" };
     }
