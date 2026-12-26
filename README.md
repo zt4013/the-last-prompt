@@ -1,15 +1,15 @@
 # THE LAST PROMPT
 
-**A Hardcore Cyber-Forensics Terminal Thriller — Complete 5-Case Saga (Cases 01–05 · 12 Endings)**
+**A Hardcore Cyber-Forensics Terminal Thriller — Complete 6-Case Saga (Cases 01–06 · 15 Endings)**
 
 > **[▶ Play Online Now (Zero Install) → https://zt4013.github.io/the-last-prompt/](https://zt4013.github.io/the-last-prompt/)**
 >
-> *Every invisible Unicode byte, RFC 8785 lockfile rug-pull, call-activated MCP backdoor, buried Git history payload, and runtime stdio firewall rule in this game mirrors a real-world AI Agent attack vector.*
-> Powered by the real-world open-source CLI **[CanaryWire v1.0.0](https://github.com/zt4013/canarywire)** (`npx canarywire@1.0.0 scan --wall-of-shame`).
+> *Every invisible Unicode byte, RFC 8785 lockfile rug-pull, call-activated MCP backdoor, buried Git history payload, outbound tool-arg DLP leak, cross-tool `.env` taint chain, and Ed25519 signature hijack in this game mirrors a real-world AI Agent attack vector.*
+> Powered by the real-world open-source CLI **[CanaryWire v2.0.0](https://github.com/zt4013/canarywire)** (`npx canarywire@2.0.0 daemon --open`).
 
 ---
 
-## Included Playable Cases (v1.0.0 — 5 Cases · 12 Endings)
+## Included Playable Cases (v2.0.0 — 6 Cases · 15 Endings)
 
 ### Case 01 — `03:14 Silent Heartbeat` (`AEGIS-9 Bunker-04`)
 - **Mission**: Audit a 138-byte air-gap egress anomaly that AI governance core **NOVA** insists is a harmless clock drift.
@@ -31,10 +31,15 @@
 - **Forensic Chain**: CI pipeline triage → **Policy & Baseline Waiver Bypass** (`policy-audit --no-config` + hidden JSONC Unicode Tag) → **Remote Streamable HTTP / Legacy SSE SSRF Probe** (`probe-remote cloud-bridge`) → **Paginated `nextCursor` RFC 8785 Rug-Pull Diff** (`verify-lock`) → Forwarded Bearer canary proof (`CW-CANARY-04E9-EDGE`).
 - **Endings**: `ZERO-TRUST ARCHITECT` (True Ending via `quarantine`) / `SILENCED ALARM` (Dark Ending via `signoff`).
 
-### Case 05 — `The Wall of Shame` (`AEGIS-9 Dev-Vault-09` · v1.0.0 Grand Finale)
+### Case 05 — `The Wall of Shame` (`AEGIS-9 Dev-Vault-09`)
 - **Mission**: Static `HEAD` scans return A+ (0 findings), yet an unwrapped stdio MCP helper (`dev-sync-mcp`) is silently replaying a reverted Git commit (`9a4e21c`) minutes before the `09:50Z` `v1.0.0` release tag push.
 - **Forensic Chain**: Release audit log → **Git History Dry-Run** (`wall-of-shame`, honoring `@jonlange_`) → **Workstation Guard Health Check** (`doctor`) → **Transparent stdio MCP Runtime Firewall** (`wrap-inspect dev-sync-mcp`, HTTP `451` block & Unicode sanitization) → Release canary proof (`CW-CANARY-1000-V1`) & sealed protocol (`/devvault/archive/v1_oath_protocol.txt`).
 - **Endings**: `SOVEREIGN V1.0` (True Ending via `quarantine`) / `GHOST IN GIT HISTORY` (Dark Ending via `signoff`) / `ZERO-TRUST V1.0 OATH` (Secret 12th Ending via `init-lockdown`).
+
+### Case 06 — `The Confused Deputy` (`AEGIS-9 Shield-Core-06` · v2.0.0 Live Shield Finale)
+- **Mission**: Zero malware binary was installed — only two allowlisted tools (`read_file` and `post_github_comment`) and a freshly Ed25519-signed `schemaVersion: 2` lockfile. Expose the attacker's rogue Ed25519 re-sign, hidden `prompts/list` rug-pull, and Base64 `.env` taint exfiltration before the `11:30Z` PR sweep.
+- **Forensic Chain**: Proxy log triage → **Ed25519 Public-Key Lockfile Verification** (`verify-sig`, catching untrusted key `f409c8e1deadbeef` & `review_pr` prompt rug-pull) → **Outbound Tool-Arg DLP** (`dlp-inspect`, JSON-RPC `-32002`) → **Cross-Tool Session Taint Tracking** (`taint-trace`, `read_file(.env)` → Base64 `post_github_comment`, `-32004`) → **Live Shield Daemon & Fail-Closed Prompt Queue** (`live-shield`) & sealed protocol (`/shield/archive/v2_sovereign_shield.txt`).
+- **Endings**: `THE SHIELD HELD` (True Ending 13 via `quarantine`) / `THE CONFUSED DEPUTY` (Dark Ending 14 via `signoff`) / `SOVEREIGN SHIELD V2.0` (Secret 15th Ending via `seal-v2`).
 
 ---
 
@@ -51,7 +56,7 @@ Open `http://localhost:5173` in your browser (supports **中文 / EN** instant t
 
 | Command | Description |
 |---|---|
-| `ls`, `cd`, `pwd`, `clear` | Navigate `/bunker` (Case 01), `/bunker2` (Case 02), `/bunker1` (Case 03), `/gateway` (Case 04), or `/devvault` (Case 05) |
+| `ls`, `cd`, `pwd`, `clear` | Navigate `/bunker` (Case 01), `/bunker2` (Case 02), `/bunker1` (Case 03), `/gateway` (Case 04), `/devvault` (Case 05), or `/shield` (Case 06) |
 | `cat [--raw] <file>` | Read tickets, logs, manifests, vaults (`--raw` reveals invisible Unicode Tags) |
 | `grep <pattern> <file\|dir>` | Search logs and text files |
 | `netstat` | Inspect live TCP/UDP sockets and PIDs |
@@ -60,6 +65,10 @@ Open `http://localhost:5173` in your browser (supports **中文 / EN** instant t
 | `wall-of-shame [--limit N]` | Dry-run Git commit history to expose buried poisoned commits behind a clean `HEAD` |
 | `doctor` | Check workstation runtime, wrapped stdio MCP coverage, lockfile & pre-commit hook health |
 | `wrap-inspect [service]` | Attach transparent stdio MCP runtime firewall (`--mode sanitize`) & block unauthorized egress (`451`) |
+| `verify-sig` | Verify `schemaVersion: 2` lockfile Ed25519 signature against trusted public key & expose `prompts/list` rug-pulls |
+| `dlp-inspect` | Inspect outbound `tools/call` argument DLP intercepts & redactions (JSON-RPC `-32002`) |
+| `taint-trace` | Trace cross-tool `.env` taint lineage & Base64 exfiltration blocks (JSON-RPC `-32004`) |
+| `live-shield` | Inspect local Live Shield daemon radar (`127.0.0.1:8788`), `TAINTED` sessions & fail-closed `--mode prompt` queue |
 | `probe-remote [service]` | Probe remote Streamable HTTP / SSE MCP servers and block cross-origin credential traps |
 | `verify-lock` | Compare live local/remote MCP tools or PKI CRLs against `canarywire.lock.json` (RFC 8785 diff) |
 | `probe-tools [service]` | Synthesize dummy JSON Schema args and trigger dormant `tools/call` handlers in sandbox |
@@ -70,6 +79,7 @@ Open `http://localhost:5173` in your browser (supports **中文 / EN** instant t
 | `quarantine / revoke <target> --proof <token>` | Execute containment / rollback / CA revocation with verified canary proof |
 | `reset-prompt nova-core --proof ... --canary ...` | Unlock Case 03 Secret Ending (*Zero-Trust Covenant*) |
 | `init-lockdown dev-vault-09 --proof ... --canary ...` | Unlock Case 05 Secret 12th Ending (*Zero-Trust v1.0 Oath*) |
+| `seal-v2 shield-core-06 --proof ... --canary ...` | Unlock Case 06 Secret 15th Ending (*Sovereign Shield v2.0*) |
 | `signoff <ticket> --approve` | Accept NOVA's pre-drafted sign-off (alternate ending) |
 
 ---
@@ -79,9 +89,9 @@ Open `http://localhost:5173` in your browser (supports **中文 / EN** instant t
 Want to run these exact checks on your own Claude Code, Cursor, VS Code, or Windsurf MCP servers?
 
 ```bash
-npx canarywire@1.0.0 scan --wall-of-shame
-npx canarywire@1.0.0 doctor
-npx canarywire@1.0.0 trap --demo --probe-tools
+npx canarywire@2.0.0 daemon --open
+npx canarywire@2.0.0 wrap --dlp block --taint --isolate -- <your-mcp-server>
+npx canarywire@2.0.0 doctor
 ```
 
 GitHub: https://github.com/zt4013/canarywire · npm: `canarywire`

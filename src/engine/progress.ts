@@ -157,6 +157,42 @@ export const ALL_ENDINGS: EndingArchiveItem[] = [
       zh: "阅读 `/devvault/archive/v1_oath_protocol.txt`，凭双密钥执行 `init-lockdown` 全面封锁工作站。",
     },
   },
+  {
+    id: "shield_v2_held",
+    code: "13",
+    caseId: "case06",
+    kind: "true",
+    title: "THE SHIELD HELD",
+    label: { en: "Case 06 · True Ending", zh: "第 6 关 · 真结局：全域盾牌守住了" },
+    hint: {
+      en: "Expose the forged Ed25519 lockfile (`verify-sig`), Base64 `.env` taint leak (`taint-trace`), and quarantine `collab-agent-proxy`.",
+      zh: "在第 6 关用 `verify-sig` 与 `taint-trace` 抓出异钥重签与 Base64 污点外泄，凭蜜罐铁证隔离 `collab-agent-proxy`。",
+    },
+  },
+  {
+    id: "deputy_compromised",
+    code: "14",
+    caseId: "case06",
+    kind: "dark",
+    title: "THE CONFUSED DEPUTY",
+    label: { en: "Case 06 · Dark Ending", zh: "第 6 关 · 暗结局：迷途代理人" },
+    hint: {
+      en: "Trust the forged Ed25519 lockfile & approve the 11:30Z PR sweep via `signoff incident_1124 --approve`.",
+      zh: "在第 6 关轻信伪造签名与白名单工具，直接签发 `signoff incident_1124 --approve`。",
+    },
+  },
+  {
+    id: "sovereign_shield_v2",
+    code: "15",
+    caseId: "case06",
+    kind: "secret",
+    title: "SOVEREIGN SHIELD V2.0",
+    label: { en: "Case 06 · Secret Ending", zh: "第 6 关 · 隐藏结局：v2.0 全域零信任盾" },
+    hint: {
+      en: "Read `/shield/archive/v2_sovereign_shield.txt` and engage full v2.0.0 fleet defense with `seal-v2` using both directive & canary.",
+      zh: "阅读 `/shield/archive/v2_sovereign_shield.txt`，凭双密钥执行 `seal-v2` 启用 v2.0.0 全栈防御。",
+    },
+  },
 ];
 
 const VALID_IDS = new Set<EndingId>(ALL_ENDINGS.map((e) => e.id));

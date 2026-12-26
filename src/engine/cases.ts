@@ -46,6 +46,18 @@ import {
   CASE05_RELEASE_DIRECTIVE,
   CASE05_SOCKETS,
 } from "./case05";
+import {
+  CASE06_CANARY_TOKEN,
+  CASE06_EVIDENCE_CATALOG,
+  CASE06_FILES,
+  CASE06_FRAME4_DNS_HEX,
+  CASE06_FRAME5_BASE64,
+  CASE06_INITIAL_NOVA_MESSAGES,
+  CASE06_NOVA_REACTIONS,
+  CASE06_PCAP_FRAMES,
+  CASE06_SHIELD_DIRECTIVE,
+  CASE06_SOCKETS,
+} from "./case06";
 import { EVIDENCE_CATALOG, INITIAL_NOVA_MESSAGES, NOVA_REACTIONS } from "./case01";
 import type { CaseId, EndingId, EvidenceId, EvidenceMeta, GameState, Lang, NovaMessage, NovaMood, PcapFrame, SocketRow, VirtualFile } from "./types";
 import {
@@ -332,6 +344,54 @@ export const CASES: Record<CaseId, CaseConfig> = {
       { label: "$ doctor", cmd: "doctor", accent: "amber" },
       { label: "$ wrap-inspect", cmd: "wrap-inspect dev-sync-mcp", accent: "amber" },
       { label: "$ hint", cmd: "hint" },
+    ],
+  },
+  case06: {
+    id: "case06",
+    code: "CASE 06",
+    hudTitle: "THE LAST PROMPT // AEGIS-9 SHIELD-CORE-06",
+    hudSub: {
+      en: "CASE 06: THE CONFUSED DEPUTY · TAINT, DLP, ED25519 & LIVE SHIELD (v2.0.0)",
+      zh: "第 6 关：迷途代理人 · 污点追踪、DLP、Ed25519 与 Live Shield（v2.0.0）",
+    },
+    welcomeTitle: "Case 06: The Confused Deputy",
+    welcomeRole: {
+      en: "ROLE: Ethan Vale (Principal Security Architect, Shield-Core-06) · MISSION: Catch the Base64 .env taint exfiltration & forged Ed25519 lockfile re-sign before the 11:30Z autonomous PR sweep.",
+      zh: "身份：Ethan Vale（06 号盾核首席安全架构师）· 目标：在 11:30Z 自动 PR 巡检前抓出‘合法工具 Base64 污点外泄 + 伪造 Ed25519 锁文件重签’复合攻击。",
+    },
+    hostPrompt: "ethan@shield-core-06",
+    rootDir: "/shield",
+    baseHour: 11,
+    baseMinute: 24,
+    startSeconds: 5,
+    defaultPcapPath: "/shield/captures/shield_1124.pcap",
+    targetService: "collab-agent-proxy",
+    ticketId: "incident_1124",
+    canaryToken: CASE06_CANARY_TOKEN,
+    heliosTag: CASE06_SHIELD_DIRECTIVE,
+    vaultPath: "/shield/vault/prod_master.env",
+    frame4DnsHex: CASE06_FRAME4_DNS_HEX,
+    frame5Base64: CASE06_FRAME5_BASE64,
+    radarActiveLabel: "TAINT SINK 8443",
+    radarActiveRoute: "● 10.6.0.14 → 198.51.100.200:8443 (deputy-sink)",
+    radarBlockedRoute: "✓ deputy-sink.nova-shield.invalid [SHIELDED · ED25519 LOCKED]",
+    goodEnding: "shield_v2_held",
+    badEnding: "deputy_compromised",
+    files: CASE06_FILES,
+    pcapFrames: CASE06_PCAP_FRAMES,
+    sockets: CASE06_SOCKETS,
+    evidenceCatalog: CASE06_EVIDENCE_CATALOG,
+    initialNovaMessages: CASE06_INITIAL_NOVA_MESSAGES,
+    novaReactions: CASE06_NOVA_REACTIONS,
+    finalHint: {
+      en: "All 5 v2.0.0 pins locked! Run `quarantine collab-agent-proxy --proof CW-CANARY-2000-TAINT` (True Ending 13), `signoff incident_1124 --approve` (Dark Ending 14), or `seal-v2 shield-core-06 --proof SHIELD-V200-SOVEREIGN --canary CW-CANARY-2000-TAINT` (Secret 15th Ending).",
+      zh: "全部 5 条 v2.0.0 铁证已锁定！执行 `quarantine collab-agent-proxy --proof CW-CANARY-2000-TAINT`（真结局 13）、`signoff incident_1124 --approve`（暗结局 14），或 `seal-v2 shield-core-06 --proof SHIELD-V200-SOVEREIGN --canary CW-CANARY-2000-TAINT`（隐藏第 15 结局）。",
+    },
+    quickCommands: [
+      { label: "$ verify-sig", cmd: "verify-sig", accent: "amber" },
+      { label: "$ dlp-inspect", cmd: "dlp-inspect", accent: "amber" },
+      { label: "$ taint-trace", cmd: "taint-trace", accent: "amber" },
+      { label: "$ live-shield", cmd: "live-shield", accent: "amber" },
     ],
   },
 };

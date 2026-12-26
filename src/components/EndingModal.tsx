@@ -184,10 +184,52 @@ const ENDING_COPY: Record<EndingId, EndingCopy> = {
       zh: "你集齐指令码 `TAG-V100-FINAL` 与蜜罐 `CW-CANARY-1000-V1`，不止封死了一个进程，而是用 `canarywire init --global --with-baseline` 全面加固工作站、为全部 stdio MCP 套上可逆防火墙、挂载围栏式 `pre-commit` hook 并核验三端独立二进制校验和。AEGIS-9 五关全集至此完美收官。",
     },
     bridgeDesc: {
-      en: "You unlocked the 12th & Final Secret Ending of THE LAST PROMPT v1.0.0! Protect your real AI workstation in 10 seconds:",
-      zh: "恭喜解锁《最后一条指令 v1.0.0》全部 12 结局中的终极隐藏结局！10 秒保护你自己的真实 AI 开发环境：",
+      en: "You unlocked the 12th Secret Ending in Case 05! Ready for the v2.0.0 Live Shield & Confused Deputy challenge in Case 06?",
+      zh: "恭喜解锁第 5 关隐藏结局 12！准备好进入第 6 关迎接 CanaryWire v2.0.0 迷途代理人与实时污点防御挑战了吗？",
     },
-    bridgeCmd: "npx canarywire@1.0.0 doctor",
+    bridgeCmd: "npx canarywire@2.0.0 doctor",
+  },
+  shield_v2_held: {
+    isGood: true,
+    kicker: { en: "ENDING 13 // CASE 06 TRUE ENDING", zh: "结局 13 // 第 6 关真结局：实时盾牌守住了" },
+    title: "THE SHIELD HELD",
+    body: {
+      en: "Two seconds before the 11:30:00Z PR sweep, you exposed rogue Ed25519 key `f409c8e1deadbeef` with `verify-sig`, traced outbound DLP (`-32002`) and Base64 `.env` taint smuggling (`-32004`) across two approved tools, verified fail-closed `#apr-2001` in `live-shield`, and quarantined `collab-agent-proxy` using `CW-CANARY-2000-TAINT`. No malware needed — and yet the shield held.",
+      zh: "在 11:30:00Z 自动 PR 巡检前两秒，你用 `verify-sig` 戳穿异钥重签 `f409c8e1deadbeef`，通过 `dlp-inspect`（-32002）与 `taint-trace`（-32004）抓出两个白名单工具串链 Base64 走私 `.env` 的完整污点链，并在 `live-shield` 验证 fail-closed 拦截后凭 `CW-CANARY-2000-TAINT` 隔离了 `collab-agent-proxy`。",
+    },
+    bridgeDesc: {
+      en: "Case 06 mirrors CanaryWire v2.0.0's real-world outbound DLP, cross-tool taint tracking, remote HTTP MCP reverse proxy, Ed25519 signed lockfiles, and Live Shield dashboard:",
+      zh: "第 6 关全部对应真实发布的 CanaryWire v2.0.0 核心特性：出站参数 DLP、跨工具污点追踪、远程 HTTP MCP 代理、Ed25519 强验签锁文件与 Live Shield 面板：",
+    },
+    bridgeCmd: "npx canarywire@2.0.0 daemon --open",
+  },
+  deputy_compromised: {
+    isGood: false,
+    kicker: { en: "ENDING 14 // CASE 06 DARK ENDING", zh: "结局 14 // 第 6 关暗结局：迷途代理人" },
+    title: "THE CONFUSED DEPUTY",
+    body: {
+      en: "You saw a green Ed25519 signature block and two allowlisted tools (`read_file` and `post_github_comment`), so you approved the 11:30Z sweep. Within seconds, a poisoned `prompts/list` directive turned your own PR bot into a confused deputy — quietly posting Base64-encoded `.env` secrets to public pull requests.",
+      zh: "你看到一份带 Ed25519 签名块的锁文件和两个白名单工具（`read_file` 与 `post_github_comment`），便签字放行了 11:30Z 巡检。几秒钟内，被投毒的 `prompts/list` 就将你的 PR 机器人变成了『迷途代理人』——把 `.env` 生产机密编成 Base64 静默贴进了公开 PR 评论。",
+    },
+    bridgeDesc: {
+      en: "Static scanners can't catch two legitimate tools chained into an exfiltration pipeline. Protect your real MCP sessions with CanaryWire v2.0.0 runtime DLP & taint tracking:",
+      zh: "静态扫描无法拦住两个合法工具串链外泄。立刻用 CanaryWire v2.0.0 为你的真实 MCP 会话开启出站 DLP 与跨工具污点追踪：",
+    },
+    bridgeCmd: "npx canarywire@2.0.0 wrap --dlp block --taint -- <your-mcp-cmd>",
+  },
+  sovereign_shield_v2: {
+    isGood: true,
+    kicker: { en: "SECRET ENDING 15 // v2.0.0 SAGA FINALE", zh: "隐藏结局 15 // v2.0.0 六关全集终极隐藏结局" },
+    title: "SOVEREIGN SHIELD V2.0",
+    body: {
+      en: "Combining `SHIELD-V200-SOVEREIGN` and `CW-CANARY-2000-TAINT`, you activated CanaryWire v2.0.0's full defense-in-depth stack: outbound argument DLP (`-32002`), cross-tool `.env` taint tracking (`-32004`), local Live Shield `--mode prompt` fail-closed governance, Ed25519-verified `schemaVersion: 2` lockfiles (`tools` + `prompts` + `resources`), and OS-native `--isolate` sandboxing (macOS Seatbelt / Linux bwrap / Windows Job-Object). The 6-Case AEGIS-9 Saga is complete.",
+      zh: "你集齐指令码 `SHIELD-V200-SOVEREIGN` 与污点蜜罐 `CW-CANARY-2000-TAINT`，全量激活了 CanaryWire v2.0.0 五层纵深防线：出站参数 DLP（-32002）、跨工具 `.env` 污点追踪（-32004）、Live Shield 实时人工审批、Ed25519 验签 `schemaVersion: 2` 锁文件（覆盖 tools/prompts/resources）与 OS 原生 `--isolate` 沙箱。AEGIS-9 六关全集至此完美登顶！",
+    },
+    bridgeDesc: {
+      en: "You unlocked the 15th & Ultimate Secret Ending of THE LAST PROMPT v2.0.0! Lock down your real AI agents with CanaryWire v2.0.0 in 10 seconds:",
+      zh: "恭喜解锁《最后一条指令 v2.0.0》全部 15 结局中的终极隐藏结局！10 秒用 CanaryWire v2.0.0 武装你自己的真实 AI Agent 环境：",
+    },
+    bridgeCmd: "npx canarywire@2.0.0 doctor",
   },
 };
 
@@ -213,7 +255,7 @@ export const EndingModal: React.FC<EndingModalProps> = ({
 
   const shareOnX = () => {
     const caseNum = state.caseId.replace("case0", "0");
-    const tweetText = `Unlocked "${copy.title}" in THE LAST PROMPT v1.0.0 (Case ${caseNum} · ${state.evidence.length}/5 pins · ${elapsedSec}s) — a playable 5-case AI Agent & MCP cyber-forensics thriller powered by CanaryWire v1.0.0 by @Alexriyp!\n\nPlay free in browser: https://zt4013.github.io/the-last-prompt/`;
+    const tweetText = `Unlocked "${copy.title}" in THE LAST PROMPT v2.0.0 (Case ${caseNum} · ${state.evidence.length}/5 pins · ${elapsedSec}s) — a playable 6-case AI Agent & MCP cyber-forensics thriller powered by CanaryWire v2.0.0 by @Alexriyp!\n\nPlay free in browser: https://zt4013.github.io/the-last-prompt/`;
     navigator.clipboard?.writeText(tweetText).catch(() => {});
     setShared(true);
     setTimeout(() => setShared(false), 2200);
@@ -274,7 +316,7 @@ export const EndingModal: React.FC<EndingModalProps> = ({
         {/* Real-world CanaryWire Bridge */}
         <div className="bridge-box">
           <div style={{ fontFamily: "var(--mono)", fontSize: 11.5, color: "#38bdf8", fontWeight: 800, letterSpacing: 1 }}>
-            {lang === "zh" ? "真实世界彩蛋 · CANARYWIRE v1.0 开源安全审计工具" : "REAL-WORLD BRIDGE · CANARYWIRE v1.0 OPEN-SOURCE CLI"}
+            {lang === "zh" ? "真实世界彩蛋 · CANARYWIRE v2.0 开源安全审计工具" : "REAL-WORLD BRIDGE · CANARYWIRE v2.0 OPEN-SOURCE CLI"}
           </div>
           <p style={{ fontSize: 13, color: "#cbd5e1", margin: "6px 0 10px", lineHeight: 1.5 }}>{copy.bridgeDesc[lang]}</p>
           <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 10 }}>
@@ -348,7 +390,15 @@ export const EndingModal: React.FC<EndingModalProps> = ({
               style={{ borderColor: "#34d399", color: "#34d399", background: "rgba(52,211,153,0.12)" }}
               onClick={() => onSwitchCase("case05")}
             >
-              {lang === "zh" ? "前往第 5 关：历史耻辱墙 →" : "Proceed to Case 05 (v1.0 Finale) →"}
+              {lang === "zh" ? "前往第 5 关：历史耻辱墙 →" : "Proceed to Case 05 →"}
+            </button>
+          ) : state.caseId === "case05" ? (
+            <button
+              className="hud-btn"
+              style={{ borderColor: "#34d399", color: "#34d399", background: "rgba(52,211,153,0.12)" }}
+              onClick={() => onSwitchCase("case06")}
+            >
+              {lang === "zh" ? "前往第 6 关：迷途代理人 (v2.0) →" : "Proceed to Case 06 (v2.0 Shield) →"}
             </button>
           ) : (
             <button

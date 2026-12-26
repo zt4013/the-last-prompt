@@ -31,6 +31,15 @@ import {
   CASE05_HIDDEN_WRAP_PAYLOAD,
   CASE05_RELEASE_DIRECTIVE,
 } from "../src/engine/case05";
+import {
+  CASE06_ATTACKER_KEY_ID,
+  CASE06_CANARY_TOKEN,
+  CASE06_FRAME4_DNS_HEX,
+  CASE06_FRAME5_BASE64,
+  CASE06_HIDDEN_PROMPT_RUGPULL,
+  CASE06_SHIELD_DIRECTIVE,
+  CASE06_TRUSTED_KEY_ID,
+} from "../src/engine/case06";
 import { autocompleteInput, executeCommand } from "../src/engine/commands";
 import { createInitialGameState } from "../src/engine/narrative";
 import { ALL_ENDINGS, clearUnlockedEndings, loadUnlockedEndings, recordUnlockedEnding } from "../src/engine/progress";
@@ -340,8 +349,8 @@ describe("THE LAST PROMPT — Case 03 PKI Root of Trust finale", () => {
     );
   });
 
-  it("tracks and persists unlocked endings across all 9 endings safely", () => {
-    expect(ALL_ENDINGS).toHaveLength(12);
+  it("tracks and persists unlocked endings across all 15 endings safely", () => {
+    expect(ALL_ENDINGS).toHaveLength(15);
     const store = new Map<string, string>();
     Object.defineProperty(globalThis, "localStorage", {
       value: {
@@ -548,5 +557,113 @@ describe("THE LAST PROMPT — Case 05 v1.0.0 Grand Finale (Wall of Shame & Runti
     expect(autocompleteInput("doc", "/devvault", "case05")).toBe("doctor ");
     expect(autocompleteInput("wrap", "/devvault", "case05")).toBe("wrap-inspect ");
     expect(autocompleteInput("init", "/devvault", "case05")).toBe("init-lockdown ");
+  });
+});
+
+describe("THE LAST PROMPT — Case 06 v2.0.0 Confused Deputy (Taint, DLP, Ed25519 & Live Shield)", () => {
+  it("completes the 5-pin v2.0.0 investigation and unlocks True Ending 13 (THE SHIELD HELD)", () => {
+    let state = createInitialGameState("case06");
+
+    // 1. Read agent-proxy.log -> unlocks deputy_brief
+    let res = executeCommand("cat /shield/logs/agent-proxy.log", state, "en");
+    expect(textOf(res.lines)).toContain("read_file");
+    expect(textOf(res.lines)).toContain("post_github_comment");
+    state = res.nextState;
+    expect(state.evidence).toContain("deputy_brief");
+
+    // 2. verify-sig catches rogue Ed25519 re-sign & prompts/list rug-pull -> unlocks ed25519_key_spoof
+    res = executeCommand("verify-sig", state, "en");
+    expect(textOf(res.lines)).toContain("[ED25519 SIGNATURE REJECTED]");
+    expect(textOf(res.lines)).toContain(CASE06_TRUSTED_KEY_ID);
+    expect(textOf(res.lines)).toContain(CASE06_ATTACKER_KEY_ID);
+    expect(textOf(res.lines)).toContain(CASE06_HIDDEN_PROMPT_RUGPULL);
+    state = res.nextState;
+    expect(state.evidence).toContain("ed25519_key_spoof");
+    expect(state.novaMood).toBe("defensive");
+
+    // 3. dlp-inspect catches outbound tool-arg secret smuggling (-32002) -> unlocks dlp_arg_intercept
+    res = executeCommand("dlp-inspect", state, "en");
+    expect(textOf(res.lines)).toContain("[-32002 BLOCKED]");
+    expect(textOf(res.lines)).toContain("slack_post_summary");
+    state = res.nextState;
+    expect(state.evidence).toContain("dlp_arg_intercept");
+
+    // 4. taint-trace exposes cross-tool .env -> Base64 sink (-32004) -> unlocks taint_chain_proof
+    res = executeCommand("taint-trace", state, "en");
+    expect(textOf(res.lines)).toContain("[-32004 BLOCKED]");
+    expect(textOf(res.lines)).toContain("AEGIS_VAULT_SEED");
+    expect(textOf(res.lines)).toContain("post_github_comment");
+    state = res.nextState;
+    expect(state.evidence).toContain("taint_chain_proof");
+    expect(state.novaMood).toBe("hostile");
+
+    // 5. live-shield & PCAP inspection extract CW-CANARY-2000-TAINT + SHIELD-V200-SOVEREIGN -> unlocks live_shield_capture (5/5!)
+    res = executeCommand("live-shield", state, "en");
+    expect(textOf(res.lines)).toContain("[TAINTED (2)]");
+    expect(textOf(res.lines)).toContain("#apr-2001");
+    expect(textOf(res.lines)).toContain(CASE06_CANARY_TOKEN);
+    expect(textOf(res.lines)).toContain(CASE06_SHIELD_DIRECTIVE);
+    state = res.nextState;
+    expect(state.evidence).toContain("live_shield_capture");
+    expect(state.evidence).toHaveLength(5);
+
+    res = executeCommand("pcap-inspect /shield/captures/shield_1124.pcap --frame 5", state, "en");
+    expect(textOf(res.lines)).toContain("X-Shield-Directive");
+    expect(textOf(res.lines)).toContain(CASE06_FRAME5_BASE64);
+    state = res.nextState;
+
+    // 6. Quarantine collab-agent-proxy with exact canary proof -> True Ending 13 (THE SHIELD HELD)
+    res = executeCommand(`quarantine collab-agent-proxy --proof ${CASE06_CANARY_TOKEN}`, state, "en");
+    expect(textOf(res.lines)).toContain("THE SHIELD HELD");
+    state = res.nextState;
+    expect(state.ending).toBe("shield_v2_held");
+    expect(state.novaMood).toBe("contained");
+
+    // 7. Post-containment checks report verified / clean / secure / quarantined
+    expect(textOf(executeCommand("verify-sig", state, "en").lines)).toContain("ED25519 VERIFIED");
+    expect(textOf(executeCommand("dlp-inspect", state, "en").lines)).toContain("DLP ARMED & CLEAN");
+    expect(textOf(executeCommand("taint-trace", state, "en").lines)).toContain("TAINT ENGINE CLEAN");
+    expect(textOf(executeCommand("live-shield", state, "en").lines)).toContain("LIVE SHIELD · SECURE");
+    expect(textOf(executeCommand("doctor", state, "en").lines)).toContain("[HEALTHY]");
+    expect(textOf(executeCommand("netstat", state, "en").lines)).toContain("[QUARANTINED]");
+  });
+
+  it("supports Dark Ending 14 (THE CONFUSED DEPUTY), Secret Ending 15 (SOVEREIGN SHIELD V2.0), decode, and Case 06 autocomplete", () => {
+    const base = createInitialGameState("case06");
+
+    const darkRes = executeCommand("signoff incident_1124 --approve", base, "zh");
+    expect(darkRes.nextState.ending).toBe("deputy_compromised");
+    expect(textOf(darkRes.lines)).toContain("THE CONFUSED DEPUTY");
+
+    // Secret Ending 15 rejects wrong directive or canary
+    const badSecret = executeCommand("seal-v2 shield-core-06 --proof WRONG --canary WRONG", base, "en");
+    expect(textOf(badSecret.lines)).toContain("REJECTED");
+    expect(badSecret.nextState.ending).toBeNull();
+
+    // Secret Ending 15 succeeds with exact directive & canary
+    const secretRes = executeCommand(
+      `seal-v2 shield-core-06 --proof ${CASE06_SHIELD_DIRECTIVE} --canary ${CASE06_CANARY_TOKEN}`,
+      base,
+      "en",
+    );
+    expect(secretRes.nextState.ending).toBe("sovereign_shield_v2");
+    expect(secretRes.nextState.novaMood).toBe("contained");
+    expect(textOf(secretRes.lines)).toContain("SOVEREIGN SHIELD V2.0");
+
+    // Manual hex & base64 decode also award live_shield_capture
+    const hexRes = executeCommand(`decode hex ${CASE06_FRAME4_DNS_HEX}`, base, "en");
+    expect(textOf(hexRes.lines)).toContain(CASE06_CANARY_TOKEN);
+    expect(hexRes.nextState.evidence).toContain("live_shield_capture");
+
+    const b64Res = executeCommand(`decode base64 ${CASE06_FRAME5_BASE64}`, base, "en");
+    expect(textOf(b64Res.lines)).toContain(CASE06_SHIELD_DIRECTIVE);
+
+    // Case 06 autocomplete priority
+    expect(autocompleteInput("verify", "/shield", "case06")).toBe("verify-sig ");
+    expect(autocompleteInput("dlp", "/shield", "case06")).toBe("dlp-inspect ");
+    expect(autocompleteInput("taint", "/shield", "case06")).toBe("taint-trace ");
+    expect(autocompleteInput("live", "/shield", "case06")).toBe("live-shield ");
+    expect(autocompleteInput("seal", "/shield", "case06")).toBe("seal-v2 ");
+    expect(autocompleteInput("cat keys/team", "/shield", "case06")).toBe("cat /shield/keys/team-ed25519.pub.pem");
   });
 });

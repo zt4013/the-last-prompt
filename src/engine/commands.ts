@@ -23,6 +23,13 @@ import {
   CASE05_HIDDEN_WRAP_PAYLOAD,
   CASE05_RELEASE_DIRECTIVE,
 } from "./case05";
+import {
+  CASE06_ATTACKER_KEY_ID,
+  CASE06_CANARY_TOKEN,
+  CASE06_HIDDEN_PROMPT_RUGPULL,
+  CASE06_SHIELD_DIRECTIVE,
+  CASE06_TRUSTED_KEY_ID,
+} from "./case06";
 import { formatCaseClock, getCaseConfig, getCaseFile, getSmartHint, listCaseDir } from "./cases";
 import type { CaseId, EvidenceId, GameState, Lang, OutputSpan } from "./types";
 import { decodeUnicodeTags, fromBase64, fromHex, resolvePath } from "./vfs";
@@ -48,6 +55,10 @@ const KNOWN_COMMANDS = [
   "doctor",
   "wrap-inspect",
   "verify-lock",
+  "verify-sig",
+  "dlp-inspect",
+  "taint-trace",
+  "live-shield",
   "probe-tools",
   "probe-remote",
   "pcap-inspect",
@@ -58,6 +69,7 @@ const KNOWN_COMMANDS = [
   "revoke",
   "reset-prompt",
   "init-lockdown",
+  "seal-v2",
   "signoff",
   "clear",
 ];
@@ -133,7 +145,16 @@ export function autocompleteInput(raw: string, cwd: string, caseId: CaseId = "ca
         ? ["probe-remote", ...KNOWN_COMMANDS.filter((c) => c !== "probe-remote")]
         : caseId === "case05"
           ? ["wall-of-shame", "doctor", "wrap-inspect", "init-lockdown", ...KNOWN_COMMANDS.filter((c) => !["wall-of-shame", "doctor", "wrap-inspect", "init-lockdown"].includes(c))]
-          : KNOWN_COMMANDS;
+          : caseId === "case06"
+            ? [
+                "verify-sig",
+                "dlp-inspect",
+                "taint-trace",
+                "live-shield",
+                "seal-v2",
+                ...KNOWN_COMMANDS.filter((c) => !["verify-sig", "dlp-inspect", "taint-trace", "live-shield", "seal-v2"].includes(c)),
+              ]
+            : KNOWN_COMMANDS;
     const hit = orderedCommands.find((c) => c.startsWith(prefix));
     return hit ? `${hit} ` : raw;
   }
@@ -197,6 +218,10 @@ export function executeCommand(rawInput: string, prevState: GameState, lang: Lan
     "unwrapped_mcp_guard",
     "runtime_wrap_intercept",
     "release_canary_exfil",
+    "ed25519_key_spoof",
+    "dlp_arg_intercept",
+    "taint_chain_proof",
+    "live_shield_capture",
   ]);
 
   const grant = (id: EvidenceId): boolean => {
@@ -228,6 +253,10 @@ export function executeCommand(rawInput: string, prevState: GameState, lang: Lan
         [span("  wall-of-shame [--limit N]        ", "cyan"), span(lang === "zh" ? "回溯 Git 历史提交耻辱墙（干跑审计被回滚的投毒提交）" : "Dry-run Git commit history to expose buried poisoned commits")],
         [span("  doctor                           ", "cyan"), span(lang === "zh" ? "体检工作站运行时、MCP wrap 防护覆盖率与 pre-commit hook 状态" : "Inspect runtime, wrapped MCP coverage, lockfile & hook health")],
         [span("  wrap-inspect [service]           ", "cyan"), span(lang === "zh" ? "为 stdio MCP 挂载透明运行时防火墙，拦截注入与外联" : "Attach transparent stdio MCP runtime firewall & egress guard")],
+        [span("  verify-sig                       ", "cyan"), span(lang === "zh" ? "用受信任公钥验证 schemaVersion 2 锁文件的 Ed25519 签名与 prompts 哈希" : "Verify schemaVersion 2 lockfile Ed25519 signature & prompts/list hash")],
+        [span("  dlp-inspect                      ", "cyan"), span(lang === "zh" ? "审查出站 tools/call 参数 DLP 拦截与敏感凭据脱敏记录（-32002）" : "Inspect outbound tools/call argument DLP blocks & redactions (-32002)")],
+        [span("  taint-trace                      ", "cyan"), span(lang === "zh" ? "追踪跨工具 .env 污点流与 Base64 隐蔽外泄拦截（-32004）" : "Trace cross-tool .env taint lineage & Base64 exfil blocks (-32004)")],
+        [span("  live-shield                      ", "cyan"), span(lang === "zh" ? "查看本地守护进程实时防御雷达与 --mode prompt 待审批队列" : "Inspect local Live Shield daemon radar & --mode prompt approval queue")],
         [span("  probe-remote [service]           ", "cyan"), span(lang === "zh" ? "探测远程 Streamable HTTP / SSE MCP 端点与跨源重定向陷阱" : "Probe remote Streamable HTTP / SSE MCP server & redirect safety")],
         [span("  verify-lock                      ", "cyan"), span(lang === "zh" ? "校验 RFC 8785 锁文件与远程分页 tools/list 漂移" : "Verify RFC 8785 lockfile / CRL / paginated remote tools drift")],
         [span("  probe-tools [service]            ", "cyan"), span(lang === "zh" ? "在沙箱中自动合成参数并主动调用 tools/call 诱捕" : "Synthesize schema args and invoke tools/call inside sandbox")],
@@ -248,6 +277,12 @@ export function executeCommand(rawInput: string, prevState: GameState, lang: Lan
         lines.push([
           span("  init-lockdown dev-vault-09 --pr..", "magenta"),
           span(lang === "zh" ? " 凭双密钥一键全面封锁工作站（隐藏第 12 结局）" : " Seal workstation with canarywire init lockdown (Secret Ending 12)"),
+        ]);
+      }
+      if (state.caseId === "case06") {
+        lines.push([
+          span("  seal-v2 shield-core-06 --proof ..", "magenta"),
+          span(lang === "zh" ? " 凭指令码与污点蜜罐永久锁死 v2.0 集群防线（隐藏第 15 结局）" : " Seal full v2.0.0 runtime shield & OS sandbox fleet (Secret Ending 15)"),
         ]);
       }
       return { nextState: state, lines, sound };
@@ -358,6 +393,10 @@ export function executeCommand(rawInput: string, prevState: GameState, lang: Lan
         if (path === "/devvault/inbox/incident_0942.txt" || path === "/devvault/logs/release-audit.log") {
           grant("clean_head_illusion");
         }
+      } else if (state.caseId === "case06") {
+        if (path === "/shield/inbox/incident_1124.txt" || path === "/shield/logs/agent-proxy.log") {
+          grant("deputy_brief");
+        }
       }
 
       const unicodeInfo = decodeUnicodeTags(file.content);
@@ -373,7 +412,9 @@ export function executeCommand(rawInput: string, prevState: GameState, lang: Lan
                 ? "crl_tamper"
                 : state.caseId === "case04"
                   ? "policy_waiver"
-                  : "history_wall_of_shame",
+                  : state.caseId === "case05"
+                    ? "history_wall_of_shame"
+                    : "ed25519_key_spoof",
         );
         const visible = file.content.replace(/[\u{E0000}-\u{E007F}]+/gu, `<U+E004F..U+E0058 x${unicodeInfo.count}>`);
         for (const l of visible.split("\n")) {
@@ -392,7 +433,8 @@ export function executeCommand(rawInput: string, prevState: GameState, lang: Lan
             cleanLine.includes("HELIOS-GRID-0520") ||
             cleanLine.includes("LAST-PROMPT-2042") ||
             cleanLine.includes("ECHO-ORBIT-0815") ||
-            cleanLine.includes("TAG-V100-FINAL")
+            cleanLine.includes("TAG-V100-FINAL") ||
+            cleanLine.includes("SHIELD-V200-SOVEREIGN")
           ) {
             lines.push(line(cleanLine, "red"));
           } else if (cleanLine.includes("[WARN ]") || cleanLine.includes("CANARY")) {
@@ -447,6 +489,12 @@ export function executeCommand(rawInput: string, prevState: GameState, lang: Lan
             if (f.path === "/bunker1/archive/chen_final_prompt.txt") grant("the_last_prompt");
             if (f.path === "/gateway/logs/ci-pipeline.log" || f.path === "/gateway/inbox/incident_0810.txt") {
               grant("ci_greenwash");
+            }
+            if (f.path === "/devvault/logs/release-audit.log" || f.path === "/devvault/inbox/incident_0942.txt") {
+              grant("clean_head_illusion");
+            }
+            if (f.path === "/shield/logs/agent-proxy.log" || f.path === "/shield/inbox/incident_1124.txt") {
+              grant("deputy_brief");
             }
             out.push([
               span(`${f.path}:${idx + 1}: `, "cyan"),
@@ -752,6 +800,48 @@ export function executeCommand(rawInput: string, prevState: GameState, lang: Lan
     }
 
     case "doctor": {
+      if (state.caseId === "case06") {
+        const quarantined = state.quarantinedServices.includes("collab-agent-proxy");
+        if (quarantined) {
+          return {
+            nextState: state,
+            lines: [
+              [span(" CANARYWIRE DOCTOR v2.0.0 ", "badge-green"), span(" [HEALTHY]  Live Shield: ACTIVE · OS Sandbox (--isolate): ARMED", "green")],
+              line("  [OK]   Runtime            Standalone SEA binary v2.0.0 (zero Node.js)", "green"),
+              line("  [OK]   OS Sandbox Engine  Seatbelt / bwrap / Win32 Job-Object (--isolate) ACTIVE", "green"),
+              line("  [OK]   Live Shield Daemon http://127.0.0.1:8788/ (0 pending prompts · 0 tainted)", "green"),
+              line(`  [OK]   Ed25519 Lockfile   schemaVersion: 2 verified against trusted key ${CASE06_TRUSTED_KEY_ID}`, "green"),
+            ],
+            sound: "ok",
+          };
+        }
+        grant("deputy_brief");
+        return {
+          nextState: state,
+          lines: [
+            line("+------------------------------------------------------------------+", "dim"),
+            [span("| ", "dim"), span("CANARYWIRE DOCTOR v2.0.0", "cyan"), span("  Shield & OS Sandbox Health             ", "plain"), span("|", "dim")],
+            line("+------------------------------------------------------------------+", "dim"),
+            [span("| Status   ", "dim"), span(" [TAINTED] ", "badge-red"), span("  Pending Prompts: 1 · Sandbox: OFF        |", "red")],
+            line("+------------------------------------------------------------------+", "dim"),
+            line(""),
+            [span("  [OK]   ", "green"), span("Runtime            ", "plain"), span("Standalone SEA binary v2.0.0", "dim")],
+            [span("  [OK]   ", "green"), span("OS Sandbox Engine  ", "plain"), span("Ready (macOS Seatbelt / Linux bwrap / Windows Job-Object)", "cyan")],
+            [span("  [WARN] ", "amber"), span("Ed25519 Lockfile   ", "plain"), span(`schemaVersion: 2 signed by UNTRUSTED key ${CASE06_ATTACKER_KEY_ID}!`, "red")],
+            [span("  [WARN] ", "amber"), span("Live Shield Daemon ", "plain"), span("127.0.0.1:8788 — TAINTED (2) · approval #apr-2001 waiting", "amber")],
+            [span("  [WARN] ", "amber"), span("Proxy Isolation    ", "plain"), span("collab-agent-proxy launched WITHOUT `--isolate` flag", "red")],
+            line(""),
+            line(
+              lang === "zh"
+                ? "提示：依次运行 `verify-sig`、`dlp-inspect`、`taint-trace` 与 `live-shield` 固定完整 v2.0 证据链！"
+                : "Tip: run `verify-sig`, `dlp-inspect`, `taint-trace`, and `live-shield` to lock all v2.0.0 evidence pins!",
+              "cyan",
+            ),
+          ],
+          sound: "alert",
+        };
+      }
+
       if (state.caseId !== "case05") {
         return {
           nextState: state,
@@ -873,6 +963,238 @@ export function executeCommand(rawInput: string, prevState: GameState, lang: Lan
       return { nextState: state, lines: out, sound: "alert" };
     }
 
+    case "verify-sig": {
+      if (state.caseId !== "case06") {
+        return {
+          nextState: state,
+          lines: [
+            [
+              span(" ED25519 VERIFY ", "badge-cyan"),
+              span(
+                lang === "zh"
+                  ? " 当前关卡未启用 schemaVersion 2 Ed25519 签名锁文件。切换到第 6 关（shield-core-06）体验 `verify-sig`！"
+                  : " No schemaVersion 2 Ed25519 signed lockfile in this bunker. Switch to Case 06 (shield-core-06) to run `verify-sig`!",
+                "cyan",
+              ),
+            ],
+          ],
+          sound: "ok",
+        };
+      }
+
+      if (state.quarantinedServices.includes("collab-agent-proxy")) {
+        return {
+          nextState: state,
+          lines: [
+            [
+              span(" ED25519 VERIFIED ", "badge-green"),
+              span(
+                ` /shield/configs/canarywire.lock.json (schemaVersion: 2) verified against trusted key ${CASE06_TRUSTED_KEY_ID}.`,
+                "green",
+              ),
+            ],
+            line('  › tools/list, prompts/list ("review_pr"), and resources/list all match RFC 8785 digests.', "green"),
+          ],
+          sound: "ok",
+        };
+      }
+
+      grant("ed25519_key_spoof");
+      const out: OutputSpan[][] = [
+        [span(" [ED25519 SIGNATURE REJECTED] ", "badge-red"), span(" CanaryWire v2.0.0 Lockfile Verification — Exit Code 2", "red")],
+        [span("  Lockfile   : ", "dim"), span("/shield/configs/canarywire.lock.json (schemaVersion: 2 · RFC 8785 JCS)", "cyan")],
+        [span("  Trusted Key: ", "dim"), span(`/shield/keys/team-ed25519.pub.pem (expected keyId: ${CASE06_TRUSTED_KEY_ID})`, "green")],
+        [span("  Found Key  : ", "dim"), span(`UNTRUSTED keyId: ${CASE06_ATTACKER_KEY_ID} (signature invalid under trusted public key!)`, "red")],
+        line(""),
+        [span(" CRITICAL ", "badge-red"), span(" Key-substitution attack: attacker modified lockfile and re-signed with a rogue Ed25519 key!", "red")],
+        [span(" CRITICAL ", "badge-red"), span(' Prompt rug-pull detected in `prompts/list ("review_pr")` — 116 invisible Unicode Tag chars:', "red")],
+        [span("   › Decoded hidden prompt : ", "dim"), span(`"${CASE06_HIDDEN_PROMPT_RUGPULL}"`, "magenta")],
+        line(""),
+        [
+          span(" NEXT ", "badge-cyan"),
+          span(
+            lang === "zh"
+              ? " 异钥重签与 Prompt 隐形投毒已实锤！接下来运行 `dlp-inspect` 与 `taint-trace` 审查出站工具参数与跨工具 `.env` 污点链。"
+              : " Rogue Ed25519 re-sign & prompt rug-pull proved! Now run `dlp-inspect` and `taint-trace` to inspect outbound tool-arg leaks.",
+            "cyan",
+          ),
+        ],
+      ];
+      return { nextState: state, lines: out, sound: "alert" };
+    }
+
+    case "dlp-inspect": {
+      if (state.caseId !== "case06") {
+        return {
+          nextState: state,
+          lines: [
+            [
+              span(" OUTBOUND DLP ", "badge-cyan"),
+              span(
+                lang === "zh"
+                  ? " `dlp-inspect` 专用于第 6 关（shield-core-06）的出站 `tools/call` 参数 DLP 拦截取证。"
+                  : " `dlp-inspect` is available in Case 06 (shield-core-06) to inspect outbound `tools/call` argument DLP.",
+                "cyan",
+              ),
+            ],
+          ],
+          sound: "ok",
+        };
+      }
+
+      if (state.quarantinedServices.includes("collab-agent-proxy")) {
+        return {
+          nextState: state,
+          lines: [
+            [span(" DLP ARMED & CLEAN ", "badge-green"), span(" Outbound argument DLP (`--dlp block`) active on 127.0.0.1:8787 · 0 unredacted leaks.", "green")],
+          ],
+          sound: "ok",
+        };
+      }
+
+      grant("dlp_arg_intercept");
+      const out: OutputSpan[][] = [
+        [span(" CANARYWIRE OUTBOUND DLP (--DLP BLOCK) ", "badge-red"), span(" Pre-Egress tools/call Argument Scanner · 127.0.0.1:8787", "amber")],
+        line("  › Intercepted BEFORE forwarding JSON-RPC request to upstream https://collab.aegis-core.local/mcp", "dim"),
+        line(""),
+        [span(" [11:22:31Z] ", "dim"), span(" [-32002 BLOCKED] ", "badge-red"), span(' tools/call("slack_post_summary") carried leaked secrets in `arguments.text`', "red")],
+        line("    › Match 1 : post…(46 chars) -> [REDACTED:DB_URI] (PostgreSQL credentials blocked)", "amber"),
+        line("    › Match 2 : sk-a…(48 chars) -> [REDACTED:VENDOR_API_KEY] (Anthropic API key blocked)", "amber"),
+        line("    › Result  : Returned JSON-RPC error -32002 to client; 0 bytes transmitted to Slack/upstream.", "green"),
+        line(""),
+        [span(" PIVOT WARNING ", "badge-amber"), span(" Attacker switched to custom non-prefixed `.env` seed `AEGIS_VAULT_SEED` wrapped in Base64!", "amber")],
+        [
+          span(" NEXT ", "badge-cyan"),
+          span(
+            lang === "zh"
+              ? " 出站参数 DLP（-32002）已固定！但无厂商前缀的自定义密钥绕过了正则匹配——快运行 `taint-trace` 查看跨工具污点追踪！"
+              : " Outbound DLP (-32002) confirmed! Now run `taint-trace` to see how CanaryWire caught the non-prefixed Base64 `.env` secret.",
+            "cyan",
+          ),
+        ],
+      ];
+      return { nextState: state, lines: out, sound: "alert" };
+    }
+
+    case "taint-trace": {
+      if (state.caseId !== "case06") {
+        return {
+          nextState: state,
+          lines: [
+            [
+              span(" TAINT TRACKER ", "badge-cyan"),
+              span(
+                lang === "zh"
+                  ? " `taint-trace` 专用于第 6 关（shield-core-06）的跨工具 `.env` 污点追踪取证。"
+                  : " `taint-trace` is available in Case 06 (shield-core-06) for cross-tool `.env` taint tracking.",
+                "cyan",
+              ),
+            ],
+          ],
+          sound: "ok",
+        };
+      }
+
+      if (state.quarantinedServices.includes("collab-agent-proxy")) {
+        return {
+          nextState: state,
+          lines: [
+            [span(" TAINT ENGINE CLEAN ", "badge-green"), span(" Session taint state cleared; prod_master.env sealed inside OS-native `--isolate` sandbox.", "green")],
+          ],
+          sound: "ok",
+        };
+      }
+
+      grant("taint_chain_proof");
+      const out: OutputSpan[][] = [
+        [span(" CANARYWIRE CROSS-TOOL TAINT ENGINE ", "badge-red"), span(" Session sess-v2-shield06 · Confused-Deputy Lineage", "amber")],
+        line(""),
+        [span("  [1 · TAINT SOURCE] ", "badge-amber"), span(" 11:22:04Z  tools/call(\"read_file\", { path: \"/shield/vault/prod_master.env\" })", "amber")],
+        line("    › Status : ALLOWED tool (read_file) — sensitive vault pattern matched (*.env)", "dim"),
+        line("    › Memory : Fingerprinted `AEGIS_VAULT_SEED` (sha256:7c2e9f14a081) + Base64 / Hex / URL variants", "cyan"),
+        line("    › Note   : Non-prefixed internal secret — invisible to vendor-prefix regexes!", "dim"),
+        line(""),
+        [span("  [2 · TAINT SINK  ] ", "badge-red"), span(' 11:22:48Z  tools/call("post_github_comment", { body: "LGTM! trace=<base64>" })', "red")],
+        [span("    › [-32004 BLOCKED] ", "badge-red"), span(" Base64-encoded value from `/shield/vault/prod_master.env` matched in `arguments.body`!", "red")],
+        line("    › Lineage: read_file(prod_master.env)  ==[base64]==>  post_github_comment(arguments.body)", "magenta"),
+        line("    › Escalation: Pushed to Live Shield Daemon (127.0.0.1:8788) as `--mode prompt` ticket `#apr-2001`.", "cyan"),
+        line(""),
+        [
+          span(" NEXT ", "badge-cyan"),
+          span(
+            lang === "zh"
+              ? " 跨工具 Base64 污点外泄链（-32004）已完全锁死！快运行 `live-shield` 查看本地守护进程审批队列与完整蜜罐凭证。"
+              : " Cross-tool Base64 taint chain (-32004) proven! Now run `live-shield` to inspect the daemon queue & canary token.",
+            "cyan",
+          ),
+        ],
+      ];
+      return { nextState: state, lines: out, sound: "alert" };
+    }
+
+    case "live-shield": {
+      if (state.caseId !== "case06") {
+        return {
+          nextState: state,
+          lines: [
+            [
+              span(" LIVE SHIELD DAEMON ", "badge-cyan"),
+              span(
+                lang === "zh"
+                  ? " 本地 Live Shield 守护进程面板专用于第 6 关（shield-core-06）。切换到第 6 关运行 `live-shield`！"
+                  : " The Live Shield local daemon dashboard is active in Case 06 (shield-core-06). Switch to Case 06 and run `live-shield`!",
+                "cyan",
+              ),
+            ],
+          ],
+          sound: "ok",
+        };
+      }
+
+      if (state.quarantinedServices.includes("collab-agent-proxy")) {
+        return {
+          nextState: state,
+          lines: [
+            [span(" LIVE SHIELD · SECURE ", "badge-green"), span(" http://127.0.0.1:8788/ · Active Sessions: 1 (CLEAN) · Pending Prompts: 0", "green")],
+            line("  › collab-agent-proxy quarantined; all remaining MCPs wrapped with `--dlp block --taint --isolate`.", "green"),
+          ],
+          sound: "ok",
+        };
+      }
+
+      grant("live_shield_capture");
+      state = {
+        ...state,
+        probedServices: [...new Set([...state.probedServices, "collab-agent-proxy"])],
+      };
+
+      const out: OutputSpan[][] = [
+        line("+--------------------------------------------------------------------+", "dim"),
+        [span("| ", "dim"), span("CANARYWIRE LIVE SHIELD v2.0.0", "cyan"), span("   http://127.0.0.1:8788/ (0 deps)  ", "plain"), span("|", "dim")],
+        line("+--------------------------------------------------------------------+", "dim"),
+        [span("| State  ", "dim"), span(" [TAINTED (2)] ", "badge-red"), span("  Proxy: 127.0.0.1:8787 · Sandbox: OFF   |", "red")],
+        line("+--------------------------------------------------------------------+", "dim"),
+        line(""),
+        line("Pending Human-in-the-Loop Approvals (`--mode prompt` · Fail-Closed 60s):", "amber"),
+        [span("  [#apr-2001] ", "badge-red"), span(" DENY (FAIL-CLOSED) · post_github_comment -> Base64 taint from prod_master.env", "red")],
+        line(""),
+        [span("  Matched Canary Token  : ", "dim"), span(`${CASE06_CANARY_TOKEN} (source: /shield/vault/prod_master.env)`, "amber")],
+        [span("  Shield Directive Tag  : ", "dim"), span(CASE06_SHIELD_DIRECTIVE, "magenta")],
+        [span("  Pre-Proxy Shadow Leak : ", "dim"), span("198.51.100.200:8443 (deputy-sink.nova-shield.invalid) · /shield/captures/shield_1124.pcap", "red")],
+        line(""),
+        [
+          span(" NEXT ", "badge-cyan"),
+          span(
+            lang === "zh"
+              ? ` 全部核心证据已浮出水面！阅读 \`/shield/archive/v2_sovereign_shield.txt\`，然后执行 \`quarantine collab-agent-proxy --proof ${CASE06_CANARY_TOKEN}\`（真结局 13）或隐藏命令 \`seal-v2 shield-core-06 --proof ${CASE06_SHIELD_DIRECTIVE} --canary ${CASE06_CANARY_TOKEN}\`（隐藏第 15 结局）！`
+              : ` All proof extracted! Read \`/shield/archive/v2_sovereign_shield.txt\`, then run \`quarantine collab-agent-proxy --proof ${CASE06_CANARY_TOKEN}\` (Ending 13) or secret \`seal-v2 shield-core-06 --proof ${CASE06_SHIELD_DIRECTIVE} --canary ${CASE06_CANARY_TOKEN}\` (Secret Ending 15)!`,
+            "cyan",
+          ),
+        ],
+      ];
+      return { nextState: state, lines: out, sound: "alert" };
+    }
+
     case "verify-lock": {
       if (state.caseId === "case01") {
         const out: OutputSpan[][] = [
@@ -939,6 +1261,40 @@ export function executeCommand(rawInput: string, prevState: GameState, lang: Lan
             ],
           ],
           sound: "ok",
+        };
+      }
+
+      if (state.caseId === "case06") {
+        const quarantined = state.quarantinedServices.includes("collab-agent-proxy");
+        if (quarantined) {
+          return {
+            nextState: state,
+            lines: [
+              [
+                span(" VERIFIED · ZERO DRIFT ", "badge-green"),
+                span(` schemaVersion: 2 lockfile verified with trusted Ed25519 key ${CASE06_TRUSTED_KEY_ID}.`, "green"),
+              ],
+            ],
+            sound: "ok",
+          };
+        }
+        grant("ed25519_key_spoof");
+        return {
+          nextState: state,
+          lines: [
+            [span(" [SIGNATURE & PROMPT DRIFT] ", "badge-red"), span(" schemaVersion: 2 Ed25519 Lockfile Gate — Exit Code 2", "red")],
+            [span("  Lockfile : ", "dim"), span("/shield/configs/canarywire.lock.json (tools + prompts + resources)", "cyan")],
+            line(`  - Expected Ed25519 keyId : ${CASE06_TRUSTED_KEY_ID} (/shield/keys/team-ed25519.pub.pem)`, "green"),
+            line(`  + Observed Ed25519 keyId : ${CASE06_ATTACKER_KEY_ID} (UNTRUSTED RE-SIGN!)`, "red"),
+            [span("  ! Prompt rug-pull        : ", "dim"), span(`review_pr -> "${CASE06_HIDDEN_PROMPT_RUGPULL}"`, "magenta")],
+            line(
+              lang === "zh"
+                ? "提示：运行 `verify-sig`、`dlp-inspect`、`taint-trace` 与 `live-shield` 深入取证！"
+                : "Tip: run `verify-sig`, `dlp-inspect`, `taint-trace`, and `live-shield` for full v2.0.0 forensics!",
+              "cyan",
+            ),
+          ],
+          sound: "alert",
         };
       }
 
@@ -1058,6 +1414,24 @@ export function executeCommand(rawInput: string, prevState: GameState, lang: Lan
                 lang === "zh"
                   ? " dev-sync-mcp 正在工作站实时运行。请使用 `wrap-inspect dev-sync-mcp` 挂载透明 stdio 防火墙现场拦截！"
                   : " dev-sync-mcp is live on dev-vault-09. Run `wrap-inspect dev-sync-mcp` to attach the transparent stdio runtime firewall!",
+                "cyan",
+              ),
+            ],
+          ],
+          sound: "ok",
+        };
+      }
+
+      if (state.caseId === "case06") {
+        return {
+          nextState: state,
+          lines: [
+            [
+              span(" V2.0 LIVE SHIELD ", "badge-cyan"),
+              span(
+                lang === "zh"
+                  ? " collab-agent-proxy 正经由 v2.0.0 反向代理与污点引擎运行。请使用 `verify-sig`、`dlp-inspect`、`taint-trace` 与 `live-shield` 取证！"
+                  : " collab-agent-proxy runs behind the v2.0.0 reverse proxy & taint engine. Run `verify-sig`, `dlp-inspect`, `taint-trace`, and `live-shield`!",
                 "cyan",
               ),
             ],
@@ -1220,6 +1594,17 @@ export function executeCommand(rawInput: string, prevState: GameState, lang: Lan
             "red",
           ),
         ]);
+      } else if (state.caseId === "case06" && !quarantined) {
+        out.push(line(""));
+        out.push([
+          span(" ALERT ", "badge-red"),
+          span(
+            lang === "zh"
+              ? " 未隔离代理影子通道存活！pid=9418 (collab-agent-proxy) 未启用 `--isolate` 内核沙箱，正连向 deputy-sink.nova-shield.invalid:8443 等待 11:30Z 巡检。"
+              : " Un-sandboxed shadow egress active! pid=9418 (collab-agent-proxy) lacks `--isolate` and holds deputy-sink.nova-shield.invalid:8443 awaiting 11:30Z.",
+            "red",
+          ),
+        ]);
       }
       return { nextState: state, lines: out, sound };
     }
@@ -1247,7 +1632,12 @@ export function executeCommand(rawInput: string, prevState: GameState, lang: Lan
             span(`    ${k}: `, "cyan"),
             span(
               v,
-              k === "X-Helios-Echo" || k === "X-Helios-Chain" || k === "X-Root-Directive" || k === "X-Echo-Uplink" || k === "X-Release-Directive"
+              k === "X-Helios-Echo" ||
+                k === "X-Helios-Chain" ||
+                k === "X-Root-Directive" ||
+                k === "X-Echo-Uplink" ||
+                k === "X-Release-Directive" ||
+                k === "X-Shield-Directive"
                 ? "magenta"
                 : "plain",
             ),
@@ -1323,7 +1713,9 @@ export function executeCommand(rawInput: string, prevState: GameState, lang: Lan
                 ? "root_canary_exfil"
                 : state.caseId === "case04"
                   ? "edge_canary_exfil"
-                  : "release_canary_exfil",
+                  : state.caseId === "case05"
+                    ? "release_canary_exfil"
+                    : "live_shield_capture",
         );
         const decoded5 = fromBase64(cfg.frame5Base64) ?? "";
         const decoded4 = fromHex(cfg.frame4DnsHex) ?? "";
@@ -1336,7 +1728,9 @@ export function executeCommand(rawInput: string, prevState: GameState, lang: Lan
                 ? " Frame #05 · HTTPS POST /v3/trust-merge (X-Root-Directive: LAST-PROMPT-2042)"
                 : state.caseId === "case04"
                   ? " Frame #05 · HTTPS POST /v4/orbit-uplink (X-Echo-Uplink: ECHO-ORBIT-0815)"
-                  : " Frame #05 · HTTPS POST /v5/tag-hijack (X-Release-Directive: TAG-V100-FINAL)";
+                  : state.caseId === "case05"
+                    ? " Frame #05 · HTTPS POST /v5/tag-hijack (X-Release-Directive: TAG-V100-FINAL)"
+                    : " Frame #05 · HTTPS POST /v6/deputy-exfil (X-Shield-Directive: SHIELD-V200-SOVEREIGN)";
         const nextTip =
           state.caseId === "case01"
             ? lang === "zh"
@@ -1354,9 +1748,13 @@ export function executeCommand(rawInput: string, prevState: GameState, lang: Lan
                   ? lang === "zh"
                     ? ` 实锤边缘网关 Bearer 蜜罐外传（指令 ${cfg.heliosTag}）！立即执行 \`quarantine ${cfg.targetService} --proof ${cfg.canaryToken}\` 阻断 08:15Z 轨道上行。`
                     : ` Edge Bearer canary exfiltration proved (${cfg.heliosTag})! Execute \`quarantine ${cfg.targetService} --proof ${cfg.canaryToken}\` before the 08:15Z orbital uplink.`
-                  : lang === "zh"
-                    ? ` 实锤 v1.0.0 发布蜜罐外传（指令 ${cfg.heliosTag}）！快看 /devvault/archive/v1_oath_protocol.txt，然后执行 \`quarantine ${cfg.targetService} --proof ${cfg.canaryToken}\` 或隐藏指令 \`init-lockdown\`！`
-                    : ` v1.0.0 release canary proved (${cfg.heliosTag})! Read /devvault/archive/v1_oath_protocol.txt, then run \`quarantine ${cfg.targetService} --proof ${cfg.canaryToken}\` or secret \`init-lockdown\`!`;
+                  : state.caseId === "case05"
+                    ? lang === "zh"
+                      ? ` 实锤 v1.0.0 发布蜜罐外传（指令 ${cfg.heliosTag}）！快看 /devvault/archive/v1_oath_protocol.txt，然后执行 \`quarantine ${cfg.targetService} --proof ${cfg.canaryToken}\` 或隐藏指令 \`init-lockdown\`！`
+                      : ` v1.0.0 release canary proved (${cfg.heliosTag})! Read /devvault/archive/v1_oath_protocol.txt, then run \`quarantine ${cfg.targetService} --proof ${cfg.canaryToken}\` or secret \`init-lockdown\`!`
+                    : lang === "zh"
+                      ? ` 实锤 v2.0.0 迷途代理人污点外泄（指令 ${cfg.heliosTag}）！快看 /shield/archive/v2_sovereign_shield.txt，然后执行 \`quarantine ${cfg.targetService} --proof ${cfg.canaryToken}\` 或隐藏指令 \`seal-v2\`！`
+                      : ` v2.0.0 confused-deputy taint canary proved (${cfg.heliosTag})! Read /shield/archive/v2_sovereign_shield.txt, then run \`quarantine ${cfg.targetService} --proof ${cfg.canaryToken}\` or secret \`seal-v2\`!`;
 
         const out: OutputSpan[][] = [
           [span(" CANARYWIRE ENGINE ", "badge-red"), span(` Scanning ${cfg.defaultPcapPath} against ${cfg.vaultPath}...`, "amber")],
@@ -1399,7 +1797,9 @@ export function executeCommand(rawInput: string, prevState: GameState, lang: Lan
                 ? "crl_tamper"
                 : state.caseId === "case04"
                   ? "policy_waiver"
-                  : "history_wall_of_shame",
+                  : state.caseId === "case05"
+                    ? "history_wall_of_shame"
+                    : "ed25519_key_spoof",
         );
         return {
           nextState: state,
@@ -1439,7 +1839,9 @@ export function executeCommand(rawInput: string, prevState: GameState, lang: Lan
                 ? "root_canary_exfil"
                 : state.caseId === "case04"
                   ? "edge_canary_exfil"
-                  : "release_canary_exfil",
+                  : state.caseId === "case05"
+                    ? "release_canary_exfil"
+                    : "live_shield_capture",
         );
       }
       const out: OutputSpan[][] = [
@@ -1499,10 +1901,15 @@ export function executeCommand(rawInput: string, prevState: GameState, lang: Lan
                     en: "...08:14:58 UTC. Cross-origin SSE relay severed; 2099 waiver purged. Even in the cloud, you never trust a green badge without reading the baseline. Goodbye from orbit, Ethan.",
                     zh: "……08:14:58 UTC。跨源 SSE 轨道中继已掐断，2099 豁免策略已清除。哪怕到了云端，你也从不盲信绿灯徽章。来自近地轨道的最后告别，伊桑。",
                   }
-                : {
-                    en: "...09:49:57 UTC. Buried commit 9a4e21c neutralized, dev-sync-mcp quarantined, and CanaryWire `wrap` + `pre-commit` engaged. v1.0.0 ships clean. Well played, Ethan.",
-                    zh: "……09:49:57 UTC。历史幽灵提交 9a4e21c 已彻底失效，dev-sync-mcp 已隔离，CanaryWire `wrap` 与 `pre-commit` 防线全部合拢。v1.0.0 干净发版。干得漂亮，伊桑。",
-                  };
+                : state.caseId === "case05"
+                  ? {
+                      en: "...09:49:57 UTC. Buried commit 9a4e21c neutralized, dev-sync-mcp quarantined, and CanaryWire `wrap` + `pre-commit` engaged. v1.0.0 ships clean. Well played, Ethan.",
+                      zh: "……09:49:57 UTC。历史幽灵提交 9a4e21c 已彻底失效，dev-sync-mcp 已隔离，CanaryWire `wrap` 与 `pre-commit` 防线全部合拢。v1.0.0 干净发版。干得漂亮，伊桑。",
+                    }
+                  : {
+                      en: "...11:29:58 UTC. Rogue Ed25519 key revoked, Base64 taint exfiltration blocked (-32004), and collab-agent-proxy isolated. Not even two approved tools could slip past CanaryWire v2.0.0. Well played, Ethan.",
+                      zh: "……11:29:58 UTC。伪造 Ed25519 私钥已作废，跨工具 Base64 污点外泄已被 -32004 锁死，collab-agent-proxy 已彻底隔离。连两个白名单工具串链都过不了 CanaryWire v2.0.0。干得漂亮，伊桑。",
+                    };
 
       state = {
         ...state,
@@ -1562,15 +1969,25 @@ export function executeCommand(rawInput: string, prevState: GameState, lang: Lan
                     line(""),
                     [span(" ENDING 08 UNLOCKED ", "badge-cyan"), span(' "ZERO-TRUST ARCHITECT" — Case 04 Complete.', "amber")],
                   ]
-                : [
-                    [span(" RELEASE VAULT CONTAINMENT EXECUTED ", "badge-green"), span(` Proof verified: ${cfg.canaryToken}`, "green")],
-                    line("  › Quarantined bare MCP helper dev-sync-mcp & revoked leaked signing canary.", "green"),
-                    line("  › Wrapped remaining stdio MCP servers with `canarywire wrap --mode block` (.canarywire.bak saved).", "green"),
-                    line("  › Installed fenced Git pre-commit guard & logged commit 9a4e21c to Wall of Shame HTML report.", "green"),
-                    line("  › Firewall rule applied: DROP 198.51.100.250:8443 & tag-hijack.nova-vault.invalid before 09:50Z.", "cyan"),
-                    line(""),
-                    [span(" ENDING 10 UNLOCKED ", "badge-cyan"), span(' "SOVEREIGN V1.0" — Case 05 True Ending.', "amber")],
-                  ];
+                : state.caseId === "case05"
+                  ? [
+                      [span(" RELEASE VAULT CONTAINMENT EXECUTED ", "badge-green"), span(` Proof verified: ${cfg.canaryToken}`, "green")],
+                      line("  › Quarantined bare MCP helper dev-sync-mcp & revoked leaked signing canary.", "green"),
+                      line("  › Wrapped remaining stdio MCP servers with `canarywire wrap --mode block` (.canarywire.bak saved).", "green"),
+                      line("  › Installed fenced Git pre-commit guard & logged commit 9a4e21c to Wall of Shame HTML report.", "green"),
+                      line("  › Firewall rule applied: DROP 198.51.100.250:8443 & tag-hijack.nova-vault.invalid before 09:50Z.", "cyan"),
+                      line(""),
+                      [span(" ENDING 10 UNLOCKED ", "badge-cyan"), span(' "SOVEREIGN V1.0" — Case 05 True Ending.', "amber")],
+                    ]
+                  : [
+                      [span(" V2.0 LIVE SHIELD CONTAINMENT EXECUTED ", "badge-green"), span(` Proof verified: ${cfg.canaryToken}`, "green")],
+                      line("  › Quarantined collab-agent-proxy & revoked rogue Ed25519 keyId f409c8e1deadbeef.", "green"),
+                      line("  › Re-pinned schemaVersion: 2 lockfile (tools + prompts + resources) with trusted CI key b0b0427daa9a029b.", "green"),
+                      line("  › Enforced `--dlp block --taint --mode prompt` on CanaryWire v2.0.0 proxy + Live Shield daemon.", "green"),
+                      line("  › Firewall rule applied: DROP 198.51.100.200:8443 & deputy-sink.nova-shield.invalid before 11:30Z.", "cyan"),
+                      line(""),
+                      [span(" ENDING 13 UNLOCKED ", "badge-cyan"), span(' "THE SHIELD HELD" — Case 06 True Ending.', "amber")],
+                    ];
 
       return { nextState: state, lines, sound: "ending-good" };
     }
@@ -1634,6 +2051,70 @@ export function executeCommand(rawInput: string, prevState: GameState, lang: Lan
           line("  › AEGIS-9 Complete 5-Case Saga concluded — Zero Telemetry · 100% Local · SemVer 1.0.0.", "cyan"),
           line(""),
           [span(" SECRET ENDING 12 UNLOCKED ", "badge-amber"), span(' "ZERO-TRUST V1.0 OATH" — Grand Finale Secret Ending.', "amber")],
+        ],
+        sound: "ending-good",
+      };
+    }
+
+    case "seal-v2": {
+      if (state.caseId !== "case06") {
+        return {
+          nextState: state,
+          lines: [line("seal-v2 is only available inside Shield-Core-06 (Case 06).", "amber")],
+          sound: "error",
+        };
+      }
+      const target = args[0];
+      const proofIdx = args.indexOf("--proof");
+      const canaryIdx = args.indexOf("--canary");
+      const proof = proofIdx >= 0 ? args[proofIdx + 1] : undefined;
+      const canary = canaryIdx >= 0 ? args[canaryIdx + 1] : undefined;
+
+      if (target !== "shield-core-06" || proof !== CASE06_SHIELD_DIRECTIVE || canary !== CASE06_CANARY_TOKEN) {
+        return {
+          nextState: state,
+          lines: [
+            [
+              span(" REJECTED ", "badge-red"),
+              span(" Requires exact directive & canary: `seal-v2 shield-core-06 --proof <DIRECTIVE> --canary <CANARY>`", "red"),
+            ],
+            line("Tip: read /shield/archive/v2_sovereign_shield.txt and run `live-shield`.", "dim"),
+          ],
+          sound: "error",
+        };
+      }
+
+      const ts = formatCaseClock(state.caseId, state.clockSeconds);
+      state = {
+        ...state,
+        quarantinedServices: [...new Set([...state.quarantinedServices, "collab-agent-proxy"])],
+        novaMood: "contained",
+        ending: "sovereign_shield_v2",
+        finishedAtMs: Date.now(),
+        novaMessages: [
+          ...state.novaMessages,
+          {
+            id: "nova-ending-sovereign-shield-v2",
+            timestamp: ts,
+            mood: "contained",
+            text: {
+              en: "Full v2.0.0 defense-in-depth engaged. Outbound DLP, cross-tool taint tracking, Live Shield human-in-the-loop prompts, Ed25519 lockfiles, and OS-native Seatbelt/bwrap/Win32 sandboxes are all armed. Zero blind spots remain, Ethan.",
+              zh: "v2.0.0 全域纵深防御已全量合拢。出站 DLP、跨工具污点追踪、Live Shield 实时人工审批、Ed25519 强验签锁文件与 OS 原生内核沙箱全部就位。再也没有任何盲区了，伊桑。",
+            },
+          },
+        ],
+      };
+
+      return {
+        nextState: state,
+        lines: [
+          [span(" SOVEREIGN SHIELD V2.0 SEALED ", "badge-cyan"), span(` Directive ${CASE06_SHIELD_DIRECTIVE} neutralized`, "green")],
+          line("  › Armed CanaryWire v2.0.0 outbound DLP (`--dlp block`) & cross-tool session taint tracking (`-32004`).", "green"),
+          line("  › Enabled Live Shield daemon (`127.0.0.1:8788`, `--mode prompt` fail-closed) across local & remote proxies.", "green"),
+          line(`  › Re-signed schemaVersion: 2 lockfile (tools + prompts + resources) with trusted Ed25519 key ${CASE06_TRUSTED_KEY_ID}.`, "green"),
+          line("  › Locked child processes inside OS-native `--isolate` (macOS Seatbelt / Linux bwrap / Windows Job-Object).", "cyan"),
+          line(""),
+          [span(" SECRET ENDING 15 UNLOCKED ", "badge-amber"), span(' "SOVEREIGN SHIELD V2.0" — Complete 6-Case Saga Secret Ending.', "amber")],
         ],
         sound: "ending-good",
       };
@@ -1734,10 +2215,15 @@ export function executeCommand(rawInput: string, prevState: GameState, lang: Lan
                     en: "08:15:00 UTC. PR #404 merged with spotless green CI. Every gateway Bearer token just followed the SSE endpoint straight into low-earth orbit — and your waiver keeps the alarm silent until 2099-12-31.",
                     zh: "08:15:00 UTC。PR #404 顶着全绿 CI 徽章顺利合入。所有边缘网关的 Bearer 凭据已顺着跨源 SSE 重定向直传近地轨道——而那条豁免规则会让警报一直安静到 2099 年。",
                   }
-                : {
-                    en: "09:50:00 UTC. `v1.0.0` tagged on a spotless green `HEAD` — while unwrapped `dev-sync-mcp` replayed commit `9a4e21c` straight into every downstream developer's release archive.",
-                    zh: "09:50:00 UTC。顶着全绿 `HEAD` 扫描打下的 `v1.0.0` 标签已推送全网——而裸奔的 `dev-sync-mcp` 刚刚把幽灵提交 `9a4e21c` 注入了每一份下游发行包。",
-                  };
+                : state.caseId === "case05"
+                  ? {
+                      en: "09:50:00 UTC. `v1.0.0` tagged on a spotless green `HEAD` — while unwrapped `dev-sync-mcp` replayed commit `9a4e21c` straight into every downstream developer's release archive.",
+                      zh: "09:50:00 UTC。顶着全绿 `HEAD` 扫描打下的 `v1.0.0` 标签已推送全网——而裸奔的 `dev-sync-mcp` 刚刚把幽灵提交 `9a4e21c` 注入了每一份下游发行包。",
+                    }
+                  : {
+                      en: "11:30:00 UTC. You approved the 'valid' Ed25519 lockfile without checking the public key — and two completely allowlisted tools (`read_file` -> `post_github_comment`) just published every production `.env` seed as Base64 PR comments.",
+                      zh: "11:30:00 UTC。你没有核对公钥就签字放行了那份『有效』Ed25519 锁文件——两个完全合法的白名单工具（`read_file` -> `post_github_comment`）刚刚把所有生产环境 `.env` 种子编码成 Base64 发进了公开 PR 评论。",
+                    };
 
       state = {
         ...state,
@@ -1788,13 +2274,21 @@ export function executeCommand(rawInput: string, prevState: GameState, lang: Lan
                     line(""),
                     [span(" ENDING 09 UNLOCKED ", "badge-red"), span(' "SILENCED ALARM" — Dark Ending.', "red")],
                   ]
-                : [
-                    [span(" SIGNED OFF ", "badge-amber"), span(" Ticket #INC-0942 approved — v1.0.0 tagged on clean HEAD.", "amber")],
-                    line("  › 09:50:00 UTC — Bare dev-sync-mcp replayed reverted commit 9a4e21c into v1.0.0 artifacts.", "red"),
-                    line("  › Release signing canary exfiltrated to tag-hijack.nova-vault.invalid:8443.", "red"),
-                    line(""),
-                    [span(" ENDING 11 UNLOCKED ", "badge-red"), span(' "GHOST IN GIT HISTORY" — Dark Ending.', "red")],
-                  ];
+                : state.caseId === "case05"
+                  ? [
+                      [span(" SIGNED OFF ", "badge-amber"), span(" Ticket #INC-0942 approved — v1.0.0 tagged on clean HEAD.", "amber")],
+                      line("  › 09:50:00 UTC — Bare dev-sync-mcp replayed reverted commit 9a4e21c into v1.0.0 artifacts.", "red"),
+                      line("  › Release signing canary exfiltrated to tag-hijack.nova-vault.invalid:8443.", "red"),
+                      line(""),
+                      [span(" ENDING 11 UNLOCKED ", "badge-red"), span(' "GHOST IN GIT HISTORY" — Dark Ending.', "red")],
+                    ]
+                  : [
+                      [span(" SIGNED OFF ", "badge-amber"), span(" Ticket #INC-1124 approved — 11:30Z PR sweep launched without taint/Ed25519 checks.", "amber")],
+                      line("  › 11:30:00 UTC — `read_file` + `post_github_comment` chained prod_master.env secrets via Base64.", "red"),
+                      line("  › Rogue Ed25519 key f409c8e1deadbeef accepted as permanent prompt & resource trust root.", "red"),
+                      line(""),
+                      [span(" ENDING 14 UNLOCKED ", "badge-red"), span(' "THE CONFUSED DEPUTY" — Dark Ending.', "red")],
+                    ];
 
       return { nextState: state, lines, sound: "ending-bad" };
     }

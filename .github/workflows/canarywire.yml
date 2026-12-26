@@ -19,9 +19,9 @@ jobs:
         uses: actions/checkout@v4
 
       - name: Run CanaryWire SARIF Security Scan
-        uses: zt4013/canarywire@v0.4.0
+        uses: zt4013/canarywire@v2.0.0
         with:
           path: "."
           fail-on: "high"
           upload-sarif: "true"
-          version: "0.4.0"
+          version: "2.0.0"

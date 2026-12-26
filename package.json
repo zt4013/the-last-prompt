@@ -1,8 +1,8 @@
 {
   "name": "the-last-prompt",
-  "version": "1.0.0",
+  "version": "2.0.0",
   "private": true,
-  "description": "THE LAST PROMPT — AEGIS-9 Complete 5-Case Saga (Cases 01–05 · 12 Endings) playable cyber-forensics terminal thriller (Web + Tauri v2 Desktop)",
+  "description": "THE LAST PROMPT — AEGIS-9 Complete 6-Case Saga (Cases 01–06 · 15 Endings) playable cyber-forensics terminal thriller (Web + Tauri v2 Desktop)",
   "type": "module",
   "scripts": {
     "dev": "vite",

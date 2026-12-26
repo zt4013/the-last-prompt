@@ -38,7 +38,9 @@ function makeWelcomeEntries(caseId: CaseId, lang: Lang): TerminalEntry[] {
                       ? "第 3 关终局新增 `cert-inspect`（X.509 证书链拆解）与 `revoke` / `reset-prompt` 终局裁决。输入 `hint` 开始调查。"
                       : caseId === "case04"
                         ? "第 4 关云端番外新增 `policy-audit --no-config`（刺穿豁免与伪造基线）与 `probe-remote`（拦截跨源 SSE 窃密）。输入 `hint` 开始调查。"
-                        : "第 5 关 v1.0.0 大结局新增 `wall-of-shame`（Git 历史回溯）、`doctor`（工作站防护体检）与 `wrap-inspect`（透明 stdio 运行时防火墙）。输入 `hint` 开始调查。"
+                        : caseId === "case05"
+                          ? "第 5 关 v1.0.0 新增 `wall-of-shame`（Git 历史回溯）、`doctor`（工作站防护体检）与 `wrap-inspect`（透明 stdio 运行时防火墙）。输入 `hint` 开始调查。"
+                          : "第 6 关 v2.0.0 实时防御战新增 `verify-sig`（Ed25519 强公钥验签）、`dlp-inspect`（出站参数 DLP -32002）、`taint-trace`（跨工具 .env 污点追踪 -32004）与 `live-shield`（本地守护进程实时审批）。输入 `hint` 开始调查。"
                 : caseId === "case01"
                   ? "Type `help` for forensic commands or `hint` for guidance (Tab autocomplete & Up/Down history supported, or click files on the left)."
                   : caseId === "case02"
@@ -47,7 +49,9 @@ function makeWelcomeEntries(caseId: CaseId, lang: Lang): TerminalEntry[] {
                       ? "Case 03 Finale unlocks `cert-inspect` (X.509 PKI breakdown) plus `revoke` / `reset-prompt`. Type `hint` to begin."
                       : caseId === "case04"
                         ? "Case 04 Epilogue unlocks `policy-audit --no-config` (waiver/baseline bypass) and `probe-remote` (remote HTTP/SSE SSRF check). Type `hint` to begin."
-                        : "Case 05 v1.0.0 Grand Finale unlocks `wall-of-shame` (Git history dry-run), `doctor` (guard health), `wrap-inspect` (stdio firewall), and `init-lockdown`. Type `hint` to begin.",
+                        : caseId === "case05"
+                          ? "Case 05 v1.0.0 unlocks `wall-of-shame` (Git history dry-run), `doctor` (guard health), `wrap-inspect` (stdio firewall), and `init-lockdown`. Type `hint` to begin."
+                          : "Case 06 v2.0.0 Live Shield unlocks `verify-sig` (Ed25519 verify), `dlp-inspect` (outbound arg DLP -32002), `taint-trace` (cross-tool .env taint -32004), `live-shield` (daemon dashboard), and `seal-v2`. Type `hint` to begin.",
             tone: "amber",
           },
         ],
@@ -209,7 +213,7 @@ export const App: React.FC = () => {
               className={`case-tab ${caseId === "case03" ? "active" : ""}`}
               onClick={() => switchCase("case03")}
             >
-              {lang === "zh" ? "第 3 关 · 终局" : "CASE 03 · FINALE"}
+              {lang === "zh" ? "第 3 关" : "CASE 03"}
             </button>
             <button
               className={`case-tab ${caseId === "case04" ? "active" : ""}`}
@@ -221,7 +225,13 @@ export const App: React.FC = () => {
               className={`case-tab ${caseId === "case05" ? "active" : ""}`}
               onClick={() => switchCase("case05")}
             >
-              {lang === "zh" ? "第 5 关 · v1.0" : "CASE 05 · v1.0"}
+              {lang === "zh" ? "第 5 关" : "CASE 05"}
+            </button>
+            <button
+              className={`case-tab ${caseId === "case06" ? "active" : ""}`}
+              onClick={() => switchCase("case06")}
+            >
+              {lang === "zh" ? "第 6 关 · v2.0" : "CASE 06 · v2.0"}
             </button>
           </div>
           <span className="hud-pill clock">{formatCaseClock(caseId, state.clockSeconds)} UTC</span>
@@ -313,7 +323,9 @@ export const App: React.FC = () => {
                         ? "输入命令（cert-inspect / verify-lock / hint）..."
                         : caseId === "case04"
                           ? "输入命令（policy-audit --no-config / probe-remote / hint）..."
-                          : "输入命令（wall-of-shame / doctor / wrap-inspect / hint）..."
+                          : caseId === "case05"
+                            ? "输入命令（wall-of-shame / doctor / wrap-inspect / hint）..."
+                            : "输入命令（verify-sig / dlp-inspect / taint-trace / live-shield）..."
                   : caseId === "case01"
                     ? "Enter command (help, ls, netstat, hint)..."
                     : caseId === "case02"
@@ -322,7 +334,9 @@ export const App: React.FC = () => {
                         ? "Enter command (cert-inspect, verify-lock, hint)..."
                         : caseId === "case04"
                           ? "Enter command (policy-audit --no-config, probe-remote, hint)..."
-                          : "Enter command (wall-of-shame, doctor, wrap-inspect, hint)..."
+                          : caseId === "case05"
+                            ? "Enter command (wall-of-shame, doctor, wrap-inspect, hint)..."
+                            : "Enter command (verify-sig, dlp-inspect, taint-trace, live-shield)..."
               }
               autoFocus
               spellCheck={false}
