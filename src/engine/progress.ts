@@ -193,6 +193,42 @@ export const ALL_ENDINGS: EndingArchiveItem[] = [
       zh: "阅读 `/shield/archive/v2_sovereign_shield.txt`，凭双密钥执行 `seal-v2` 启用 v2.0.0 全栈防御。",
     },
   },
+  {
+    id: "hook_v21_held",
+    code: "16",
+    caseId: "case07",
+    kind: "true",
+    title: "THE HOOK HELD",
+    label: { en: "Case 07 · True Ending", zh: "第 7 关 · 真结局：原生钩子守住了" },
+    hint: {
+      en: "Expose built-in Bash bypass (`hook-audit`, `shell-guard`), 3-chunk split exfil (`split-trace`), and quarantine `agent-shell-bridge`.",
+      zh: "在第 7 关用 `hook-audit`、`shell-guard`、`split-trace` 抓出内置 Bash 分片偷密，凭蜜罐铁证隔离 `agent-shell-bridge`。",
+    },
+  },
+  {
+    id: "shell_bypassed",
+    code: "17",
+    caseId: "case07",
+    kind: "dark",
+    title: "BYPASSED AT THE SHELL",
+    label: { en: "Case 07 · Dark Ending", zh: "第 7 关 · 暗结局：终端防线失守" },
+    hint: {
+      en: "Assume locked MCP servers mean safety and approve `signoff incident_1408 --approve`.",
+      zh: "在第 7 关轻信 MCP 全绿而忽视内置 Bash 分片外泄，直接签发 `signoff incident_1408 --approve`。",
+    },
+  },
+  {
+    id: "fullstack_sovereign_v21",
+    code: "18",
+    caseId: "case07",
+    kind: "secret",
+    title: "FULL-STACK SOVEREIGN V2.1",
+    label: { en: "Case 07 · Secret Ending", zh: "第 7 关 · 隐藏结局：v2.1 全栈零信任主权" },
+    hint: {
+      en: "Read `/hookgate/archive/v21_fullstack_oath.txt` and seal MCP + native hooks with `seal-hooks` using both directive & canary.",
+      zh: "阅读 `/hookgate/archive/v21_fullstack_oath.txt`，凭双密钥执行 `seal-hooks` 锁死 MCP 与原生内置工具全栈防线。",
+    },
+  },
 ];
 
 const VALID_IDS = new Set<EndingId>(ALL_ENDINGS.map((e) => e.id));

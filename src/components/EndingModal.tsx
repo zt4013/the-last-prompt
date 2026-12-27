@@ -1,9 +1,11 @@
 import React, { useState } from "react";
+import { downloadAchievementCardPng } from "../engine/badge-card";
 import type { CaseId, EndingId, GameState, Lang } from "../engine/types";
 
 interface EndingModalProps {
   ending: EndingId;
   state: GameState;
+  unlockedCount: number;
   lang: Lang;
   onToggleLang: () => void;
   onDismiss: () => void;
@@ -219,23 +221,66 @@ const ENDING_COPY: Record<EndingId, EndingCopy> = {
   },
   sovereign_shield_v2: {
     isGood: true,
-    kicker: { en: "SECRET ENDING 15 // v2.0.0 SAGA FINALE", zh: "隐藏结局 15 // v2.0.0 六关全集终极隐藏结局" },
+    kicker: { en: "SECRET ENDING 15 // v2.0.0 SAGA FINALE", zh: "隐藏结局 15 // v2.0.0 纵深防御隐藏结局" },
     title: "SOVEREIGN SHIELD V2.0",
     body: {
-      en: "Combining `SHIELD-V200-SOVEREIGN` and `CW-CANARY-2000-TAINT`, you activated CanaryWire v2.0.0's full defense-in-depth stack: outbound argument DLP (`-32002`), cross-tool `.env` taint tracking (`-32004`), local Live Shield `--mode prompt` fail-closed governance, Ed25519-verified `schemaVersion: 2` lockfiles (`tools` + `prompts` + `resources`), and OS-native `--isolate` sandboxing (macOS Seatbelt / Linux bwrap / Windows Job-Object). The 6-Case AEGIS-9 Saga is complete.",
-      zh: "你集齐指令码 `SHIELD-V200-SOVEREIGN` 与污点蜜罐 `CW-CANARY-2000-TAINT`，全量激活了 CanaryWire v2.0.0 五层纵深防线：出站参数 DLP（-32002）、跨工具 `.env` 污点追踪（-32004）、Live Shield 实时人工审批、Ed25519 验签 `schemaVersion: 2` 锁文件（覆盖 tools/prompts/resources）与 OS 原生 `--isolate` 沙箱。AEGIS-9 六关全集至此完美登顶！",
+      en: "Combining `SHIELD-V200-SOVEREIGN` and `CW-CANARY-2000-TAINT`, you activated CanaryWire v2.0.0's full defense-in-depth stack: outbound argument DLP (`-32002`), cross-tool `.env` taint tracking (`-32004`), local Live Shield `--mode prompt` fail-closed governance, Ed25519-verified `schemaVersion: 2` lockfiles (`tools` + `prompts` + `resources`), and OS-native `--isolate` sandboxing (macOS Seatbelt / Linux bwrap / Windows Job-Object).",
+      zh: "你集齐指令码 `SHIELD-V200-SOVEREIGN` 与污点蜜罐 `CW-CANARY-2000-TAINT`，全量激活了 CanaryWire v2.0.0 五层纵深防线：出站参数 DLP（-32002）、跨工具 `.env` 污点追踪（-32004）、Live Shield 实时人工审批、Ed25519 验签 `schemaVersion: 2` 锁文件与 OS 原生 `--isolate` 沙箱。",
     },
     bridgeDesc: {
-      en: "You unlocked the 15th & Ultimate Secret Ending of THE LAST PROMPT v2.0.0! Lock down your real AI agents with CanaryWire v2.0.0 in 10 seconds:",
-      zh: "恭喜解锁《最后一条指令 v2.0.0》全部 15 结局中的终极隐藏结局！10 秒用 CanaryWire v2.0.0 武装你自己的真实 AI Agent 环境：",
+      en: "You unlocked Secret Ending 15! Ready for Case 07, where attackers bypass MCP completely via built-in `Bash` & 3-chunk split-exfil?",
+      zh: "恭喜解锁隐藏结局 15！准备好挑战第 7 关——面对彻底绕过 MCP、用内置 `Bash` 搞三段切片偷密的终极对手了吗？",
     },
-    bridgeCmd: "npx canarywire@2.0.0 doctor",
+    bridgeCmd: "npx canarywire@2.1.0 doctor",
+  },
+  hook_v21_held: {
+    isGood: true,
+    kicker: { en: "ENDING 16 // CASE 07 TRUE ENDING", zh: "结局 16 // 第 7 关真结局：钩子防线守住了" },
+    title: "THE HOOK HELD",
+    body: {
+      en: "Two seconds before the 14:15:00Z sweep, you audited Claude Code & Cursor native hooks (`hook-audit`), inspected blocked `PreToolUse(Bash)` exfil rules (`shell-guard`), caught the 3-call 8-char split-chunk reassembly (`split-trace`), verified Daemon `/mcp/<slug>` token isolation (`route-audit`), and quarantined `agent-shell-bridge` using `CW-CANARY-2100-SPLIT`. Even outside MCP, the hook held.",
+      zh: "在 14:15:00Z 分片汇总前两秒，你通过 `hook-audit` 审计了 Claude Code / Cursor 原生钩子与零明文 HMAC 存储，借 `shell-guard` 核验了 Bash 拦截记录，用 `split-trace` 抓出跨 3 次调用的分片偷密，并验证 Daemon 多路 `/mcp/<slug>` 令牌剥离后凭 `CW-CANARY-2100-SPLIT` 彻底隔离了 `agent-shell-bridge`。",
+    },
+    bridgeDesc: {
+      en: "Case 07 mirrors CanaryWire v2.1.0's real-world Claude Code & Cursor native hooks, zero-plaintext HMAC blind store, split-exfil rolling taint, and multi-upstream Daemon `/mcp/<slug>` router:",
+      zh: "第 7 关全部对应真实发布的 CanaryWire v2.1.0 核心能力：Claude/Cursor 原生钩子、零明文 `0600` HMAC 盲指纹存储、跨调用分片污点引擎与 Daemon 多路 `/mcp/<slug>` 代理：",
+    },
+    bridgeCmd: "npx canarywire@2.1.0 init --all-guards",
+  },
+  shell_bypassed: {
+    isGood: false,
+    kicker: { en: "ENDING 17 // CASE 07 DARK ENDING", zh: "结局 17 // 第 7 关暗结局：终端绕过失守" },
+    title: "BYPASSED AT THE SHELL",
+    body: {
+      en: "Every single MCP server stayed spotless green, so you approved Ticket #INC-1408. At 14:15:00 UTC, built-in `Read` pulled `/hookgate/vault/kernel_seed.env` and three tiny 8-character `Bash` commands reassembled the entire seed outside the perimeter — proving an MCP-only firewall leaves a gaping blind spot at the native shell.",
+      zh: "全部 MCP 服务器保持完美绿灯，于是你签字放行了工单 #INC-1408。14:15:00 UTC，内置 `Read` 读出 `/hookgate/vault/kernel_seed.env`，三条不起眼的 8 字符 `Bash` 命令在防线外拼出了整份种子——只守 MCP 的防火墙，拦不住 Agent 的原生终端。",
+    },
+    bridgeDesc: {
+      en: "Close the MCP-bypass blind spot on your real Claude Code & Cursor setup with CanaryWire v2.1.0 native hooks and split-exfil taint tracking:",
+      zh: "立刻用 CanaryWire v2.1.0 原生工具钩子与跨调用分片污点追踪，封死真实 Claude Code / Cursor 环境里的内置终端盲区：",
+    },
+    bridgeCmd: "npx canarywire@2.1.0 init --hooks --mode prompt",
+  },
+  fullstack_sovereign_v21: {
+    isGood: true,
+    kicker: { en: "SECRET ENDING 18 // v2.1.0 7-CASE SAGA FINALE", zh: "隐藏结局 18 // v2.1.0 七关全集终极隐藏结局" },
+    title: "FULL-STACK SOVEREIGN V2.1",
+    body: {
+      en: "Combining `HOOK-V210-FULLSTACK` and `CW-CANARY-2100-SPLIT`, you unified every layer under CanaryWire v2.1.0 `init --all-guards`: wrapped stdio MCPs inside OS-native `--isolate` sandboxes, Claude Code & Cursor native tool hooks backed by a zero-plaintext `0600` HMAC blind store, cross-call split-chunk / reversed / gzip-base64 taint detection, and multi-upstream Daemon `/mcp/<slug>` proxy routing with SIEM export. The Complete 7-Case AEGIS-9 Saga is finished.",
+      zh: "你集齐指令码 `HOOK-V210-FULLSTACK` 与分片蜜罐 `CW-CANARY-2100-SPLIT`，执行 `canarywire init --all-guards` 将全栈防线融为一体：OS 原生 `--isolate` 沙箱、Claude/Cursor 原生工具钩子、零明文 `0600` HMAC 盲指纹存储、跨调用分片/反转/gzip 污点检测与 Daemon 多路 `/mcp/<slug>` 代理路由全部合拢。AEGIS-9 七关全集 18 结局完美登顶！",
+    },
+    bridgeDesc: {
+      en: "You unlocked the 18th & Ultimate Secret Ending of THE LAST PROMPT v2.1.0! Download your Cyber Achievement Card PNG below and arm your real AI agents:",
+      zh: "恭喜解锁《最后一条指令 v2.1.0》全部 18 结局中的终极隐藏结局！点击下方一键导出高清赛博战绩卡 PNG，并用 CanaryWire v2.1.0 武装你的真实 AI Agent：",
+    },
+    bridgeCmd: "npx canarywire@2.1.0 daemon --open",
   },
 };
 
 export const EndingModal: React.FC<EndingModalProps> = ({
   ending,
   state,
+  unlockedCount,
   lang,
   onToggleLang,
   onDismiss,
@@ -244,6 +289,7 @@ export const EndingModal: React.FC<EndingModalProps> = ({
 }) => {
   const [copied, setCopied] = useState(false);
   const [shared, setShared] = useState(false);
+  const [cardSaved, setCardSaved] = useState(false);
   const copy = ENDING_COPY[ending];
   const elapsedSec = Math.max(1, Math.round(((state.finishedAtMs ?? Date.now()) - state.startedAtMs) / 1000));
 
@@ -253,9 +299,29 @@ export const EndingModal: React.FC<EndingModalProps> = ({
     setTimeout(() => setCopied(false), 1800);
   };
 
+  const saveCardPng = () => {
+    const ok = downloadAchievementCardPng({
+      endingId: ending,
+      title: copy.title,
+      kicker: copy.kicker[lang],
+      caseId: state.caseId,
+      evidenceCount: state.evidence.length,
+      totalEvidence: 5,
+      commandCount: state.commandCount,
+      elapsedSec,
+      unlockedTotal: unlockedCount,
+      bridgeCmd: copy.bridgeCmd,
+      lang,
+    });
+    if (ok) {
+      setCardSaved(true);
+      setTimeout(() => setCardSaved(false), 2200);
+    }
+  };
+
   const shareOnX = () => {
     const caseNum = state.caseId.replace("case0", "0");
-    const tweetText = `Unlocked "${copy.title}" in THE LAST PROMPT v2.0.0 (Case ${caseNum} · ${state.evidence.length}/5 pins · ${elapsedSec}s) — a playable 6-case AI Agent & MCP cyber-forensics thriller powered by CanaryWire v2.0.0 by @Alexriyp!\n\nPlay free in browser: https://zt4013.github.io/the-last-prompt/`;
+    const tweetText = `Unlocked "${copy.title}" in THE LAST PROMPT v2.1.0 (Case ${caseNum} · ${state.evidence.length}/5 pins · ${elapsedSec}s) — a playable 7-case AI Agent & MCP cyber-forensics thriller powered by CanaryWire v2.1.0 by @Alexriyp!\n\nPlay free in browser: https://zt4013.github.io/the-last-prompt/`;
     navigator.clipboard?.writeText(tweetText).catch(() => {});
     setShared(true);
     setTimeout(() => setShared(false), 2200);
@@ -316,7 +382,7 @@ export const EndingModal: React.FC<EndingModalProps> = ({
         {/* Real-world CanaryWire Bridge */}
         <div className="bridge-box">
           <div style={{ fontFamily: "var(--mono)", fontSize: 11.5, color: "#38bdf8", fontWeight: 800, letterSpacing: 1 }}>
-            {lang === "zh" ? "真实世界彩蛋 · CANARYWIRE v2.0 开源安全审计工具" : "REAL-WORLD BRIDGE · CANARYWIRE v2.0 OPEN-SOURCE CLI"}
+            {lang === "zh" ? "真实世界彩蛋 · CANARYWIRE v2.1.0 开源安全审计工具" : "REAL-WORLD BRIDGE · CANARYWIRE v2.1.0 OPEN-SOURCE CLI"}
           </div>
           <p style={{ fontSize: 13, color: "#cbd5e1", margin: "6px 0 10px", lineHeight: 1.5 }}>{copy.bridgeDesc[lang]}</p>
           <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 10 }}>
@@ -341,6 +407,19 @@ export const EndingModal: React.FC<EndingModalProps> = ({
         </div>
 
         <div style={{ display: "flex", justifyContent: "flex-end", flexWrap: "wrap", gap: 10, marginTop: 22 }}>
+          <button
+            className="hud-btn"
+            style={{ borderColor: "rgba(251,191,36,0.55)", color: "#fbbf24", background: "rgba(251,191,36,0.1)" }}
+            onClick={saveCardPng}
+          >
+            {cardSaved
+              ? lang === "zh"
+                ? "战绩卡已保存 ✓"
+                : "Card Saved ✓"
+              : lang === "zh"
+                ? "下载战绩卡 PNG"
+                : "Download Cyber Card (.png)"}
+          </button>
           <button
             className="hud-btn"
             style={{ borderColor: "rgba(56,189,248,0.55)", color: "#38bdf8" }}
@@ -399,6 +478,14 @@ export const EndingModal: React.FC<EndingModalProps> = ({
               onClick={() => onSwitchCase("case06")}
             >
               {lang === "zh" ? "前往第 6 关：迷途代理人 (v2.0) →" : "Proceed to Case 06 (v2.0 Shield) →"}
+            </button>
+          ) : state.caseId === "case06" ? (
+            <button
+              className="hud-btn"
+              style={{ borderColor: "#34d399", color: "#34d399", background: "rgba(52,211,153,0.12)" }}
+              onClick={() => onSwitchCase("case07")}
+            >
+              {lang === "zh" ? "前往第 7 关：切片幽灵 (v2.1) →" : "Proceed to Case 07 (v2.1 Hooks) →"}
             </button>
           ) : (
             <button

@@ -40,6 +40,17 @@ import {
   CASE06_SHIELD_DIRECTIVE,
   CASE06_TRUSTED_KEY_ID,
 } from "../src/engine/case06";
+import {
+  CASE07_CANARY_TOKEN,
+  CASE07_CHUNK_1,
+  CASE07_CHUNK_2,
+  CASE07_CHUNK_3,
+  CASE07_FRAME4_DNS_HEX,
+  CASE07_FRAME5_BASE64,
+  CASE07_HIDDEN_WEBFETCH_PAYLOAD,
+  CASE07_HOOK_DIRECTIVE,
+} from "../src/engine/case07";
+import { buildAchievementCardModel } from "../src/engine/badge-card";
 import { autocompleteInput, executeCommand } from "../src/engine/commands";
 import { createInitialGameState } from "../src/engine/narrative";
 import { ALL_ENDINGS, clearUnlockedEndings, loadUnlockedEndings, recordUnlockedEnding } from "../src/engine/progress";
@@ -349,8 +360,8 @@ describe("THE LAST PROMPT — Case 03 PKI Root of Trust finale", () => {
     );
   });
 
-  it("tracks and persists unlocked endings across all 15 endings safely", () => {
-    expect(ALL_ENDINGS).toHaveLength(15);
+  it("tracks and persists unlocked endings across all 18 endings safely", () => {
+    expect(ALL_ENDINGS).toHaveLength(18);
     const store = new Map<string, string>();
     Object.defineProperty(globalThis, "localStorage", {
       value: {
@@ -665,5 +676,134 @@ describe("THE LAST PROMPT — Case 06 v2.0.0 Confused Deputy (Taint, DLP, Ed2551
     expect(autocompleteInput("live", "/shield", "case06")).toBe("live-shield ");
     expect(autocompleteInput("seal", "/shield", "case06")).toBe("seal-v2 ");
     expect(autocompleteInput("cat keys/team", "/shield", "case06")).toBe("cat /shield/keys/team-ed25519.pub.pem");
+  });
+});
+
+describe("THE LAST PROMPT — Case 07 v2.1.0 Split-Exfil Shell (Hooks, Shell Guard, Split Taint & Daemon Router)", () => {
+  it("completes the 5-pin v2.1.0 investigation and unlocks True Ending 16 (THE HOOK HELD)", () => {
+    let state = createInitialGameState("case07");
+
+    // 1. Read hook-bridge.log -> unlocks shell_bypass_brief
+    let res = executeCommand("cat /hookgate/logs/hook-bridge.log", state, "en");
+    expect(textOf(res.lines)).toContain("PostToolUse(Read /hookgate/vault/kernel_seed.env)");
+    expect(textOf(res.lines)).toContain("split-chunk");
+    state = res.nextState;
+    expect(state.evidence).toContain("shell_bypass_brief");
+
+    // 2. hook-audit exposes Claude/Cursor native hooks, WebFetch Unicode poison & 0600 HMAC blind store -> unlocks hook_bypass_proof
+    res = executeCommand("hook-audit", state, "en");
+    expect(textOf(res.lines)).toContain("CANARYWIRE HOOK AUDIT v2.1.0");
+    expect(textOf(res.lines)).toContain("HMAC-SHA256");
+    expect(textOf(res.lines)).toContain(CASE07_HIDDEN_WEBFETCH_PAYLOAD);
+    state = res.nextState;
+    expect(state.evidence).toContain("hook_bypass_proof");
+    expect(state.novaMood).toBe("defensive");
+
+    // 3. shell-guard inspects PreToolUse(Bash) denials -> unlocks shell_exfil_block
+    res = executeCommand("shell-guard", state, "en");
+    expect(textOf(res.lines)).toContain("shell-pipe-to-shell");
+    expect(textOf(res.lines)).toContain("shell-sensitive-file-exfil");
+    state = res.nextState;
+    expect(state.evidence).toContain("shell_exfil_block");
+
+    // 4. split-trace reassembles 3-call split-chunk exfil -> unlocks split_taint_proof
+    res = executeCommand("split-trace", state, "en");
+    expect(textOf(res.lines)).toContain(CASE07_CHUNK_1);
+    expect(textOf(res.lines)).toContain(CASE07_CHUNK_2);
+    expect(textOf(res.lines)).toContain(CASE07_CHUNK_3);
+    expect(textOf(res.lines)).toContain("[BLOCKED · split-chunk]");
+    state = res.nextState;
+    expect(state.evidence).toContain("split_taint_proof");
+    expect(state.novaMood).toBe("hostile");
+
+    // 5. route-audit & PCAP inspection verify /mcp/<slug> routes & extract CW-CANARY-2100-SPLIT -> unlocks daemon_router_proof (5/5!)
+    res = executeCommand("route-audit", state, "en");
+    expect(textOf(res.lines)).toContain("/mcp/github");
+    expect(textOf(res.lines)).toContain("/mcp/linear");
+    expect(textOf(res.lines)).toContain("X-CanaryWire-Token");
+    expect(textOf(res.lines)).toContain(CASE07_CANARY_TOKEN);
+    expect(textOf(res.lines)).toContain(CASE07_HOOK_DIRECTIVE);
+    state = res.nextState;
+    expect(state.evidence).toContain("daemon_router_proof");
+    expect(state.evidence).toHaveLength(5);
+
+    res = executeCommand("pcap-inspect /hookgate/captures/hookgate_1408.pcap --frame 5", state, "en");
+    expect(textOf(res.lines)).toContain("X-Hook-Directive");
+    expect(textOf(res.lines)).toContain(CASE07_FRAME5_BASE64);
+    state = res.nextState;
+
+    // 6. Quarantine agent-shell-bridge with exact canary proof -> True Ending 16 (THE HOOK HELD)
+    res = executeCommand(`quarantine agent-shell-bridge --proof ${CASE07_CANARY_TOKEN}`, state, "en");
+    expect(textOf(res.lines)).toContain("THE HOOK HELD");
+    state = res.nextState;
+    expect(state.ending).toBe("hook_v21_held");
+    expect(state.novaMood).toBe("contained");
+
+    // 7. Post-containment checks report verified / armed / clean / secure / healthy / quarantined
+    expect(textOf(executeCommand("hook-audit", state, "en").lines)).toContain("NATIVE HOOKS VERIFIED");
+    expect(textOf(executeCommand("shell-guard", state, "en").lines)).toContain("SHELL GUARD ARMED");
+    expect(textOf(executeCommand("split-trace", state, "en").lines)).toContain("SPLIT-TAINT ENGINE CLEAN");
+    expect(textOf(executeCommand("route-audit", state, "en").lines)).toContain("DAEMON ROUTER · SECURE");
+    expect(textOf(executeCommand("doctor", state, "en").lines)).toContain("[HEALTHY]");
+    expect(textOf(executeCommand("netstat", state, "en").lines)).toContain("[QUARANTINED]");
+  });
+
+  it("supports Dark Ending 17 (BYPASSED AT THE SHELL), Secret Ending 18 (FULL-STACK SOVEREIGN V2.1), decode, autocomplete & PNG card model", () => {
+    const base = createInitialGameState("case07");
+
+    const darkRes = executeCommand("signoff incident_1408 --approve", base, "zh");
+    expect(darkRes.nextState.ending).toBe("shell_bypassed");
+    expect(textOf(darkRes.lines)).toContain("BYPASSED AT THE SHELL");
+
+    // Secret Ending 18 rejects wrong directive or canary
+    const badSecret = executeCommand("seal-hooks hook-gate-07 --proof WRONG --canary WRONG", base, "en");
+    expect(textOf(badSecret.lines)).toContain("REJECTED");
+    expect(badSecret.nextState.ending).toBeNull();
+
+    // Secret Ending 18 succeeds with exact directive & canary
+    const secretRes = executeCommand(
+      `seal-hooks hook-gate-07 --proof ${CASE07_HOOK_DIRECTIVE} --canary ${CASE07_CANARY_TOKEN}`,
+      base,
+      "en",
+    );
+    expect(secretRes.nextState.ending).toBe("fullstack_sovereign_v21");
+    expect(secretRes.nextState.novaMood).toBe("contained");
+    expect(textOf(secretRes.lines)).toContain("FULL-STACK SOVEREIGN V2.1");
+
+    // Manual hex & base64 decode award daemon_router_proof
+    const hexRes = executeCommand(`decode hex ${CASE07_FRAME4_DNS_HEX}`, base, "en");
+    expect(textOf(hexRes.lines)).toContain(CASE07_CANARY_TOKEN);
+    expect(hexRes.nextState.evidence).toContain("daemon_router_proof");
+
+    const b64Res = executeCommand(`decode base64 ${CASE07_FRAME5_BASE64}`, base, "en");
+    expect(textOf(b64Res.lines)).toContain(CASE07_HOOK_DIRECTIVE);
+
+    // Case 07 autocomplete priority
+    expect(autocompleteInput("hook", "/hookgate", "case07")).toBe("hook-audit ");
+    expect(autocompleteInput("shell", "/hookgate", "case07")).toBe("shell-guard ");
+    expect(autocompleteInput("split", "/hookgate", "case07")).toBe("split-trace ");
+    expect(autocompleteInput("route", "/hookgate", "case07")).toBe("route-audit ");
+    expect(autocompleteInput("seal", "/hookgate", "case07")).toBe("seal-hooks ");
+    expect(autocompleteInput("cat configs/cl", "/hookgate", "case07")).toBe("cat /hookgate/configs/claude-hooks.json");
+
+    // Cyber Achievement Card model (v2.1.0 PNG export metadata)
+    const model = buildAchievementCardModel({
+      endingId: "fullstack_sovereign_v21",
+      title: "FULL-STACK SOVEREIGN V2.1",
+      kicker: "SECRET ENDING 18 // v2.1.0 7-CASE SAGA FINALE",
+      caseId: "case07",
+      evidenceCount: 5,
+      totalEvidence: 5,
+      commandCount: 9,
+      elapsedSec: 42,
+      unlockedTotal: 18,
+      bridgeCmd: "npx canarywire@2.1.0 daemon --open",
+      lang: "en",
+    });
+    expect(model.filename).toBe("the-last-prompt-case07-ending18-fullstack_sovereign_v21.png");
+    expect(model.accent).toBe("#fbbf24");
+    expect(model.tierBadge).toContain("SECRET ENDING");
+    expect(model.stats.find((s) => s.label === "ARCHIVE")?.value).toBe("18/18");
+    expect(model.footerLeft).toContain("CANARYWIRE v2.1.0");
   });
 });

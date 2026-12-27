@@ -39,7 +39,7 @@ export const NovaPanel: React.FC<NovaPanelProps> = ({ caseId, lang, mood, messag
   const color = MOOD_COLOR[mood];
 
   return (
-    <aside className="panel">
+    <aside className="panel nova-panel">
       <div className="panel-header">
         <span>{lang === "zh" ? "NOVA 实时通信链路" : "NOVA Live Comms"}</span>
         <span style={{ color }}>{mood.toUpperCase()}</span>

@@ -58,6 +58,18 @@ import {
   CASE06_SHIELD_DIRECTIVE,
   CASE06_SOCKETS,
 } from "./case06";
+import {
+  CASE07_CANARY_TOKEN,
+  CASE07_EVIDENCE_CATALOG,
+  CASE07_FILES,
+  CASE07_FRAME4_DNS_HEX,
+  CASE07_FRAME5_BASE64,
+  CASE07_HOOK_DIRECTIVE,
+  CASE07_INITIAL_NOVA_MESSAGES,
+  CASE07_NOVA_REACTIONS,
+  CASE07_PCAP_FRAMES,
+  CASE07_SOCKETS,
+} from "./case07";
 import { EVIDENCE_CATALOG, INITIAL_NOVA_MESSAGES, NOVA_REACTIONS } from "./case01";
 import type { CaseId, EndingId, EvidenceId, EvidenceMeta, GameState, Lang, NovaMessage, NovaMood, PcapFrame, SocketRow, VirtualFile } from "./types";
 import {
@@ -392,6 +404,54 @@ export const CASES: Record<CaseId, CaseConfig> = {
       { label: "$ dlp-inspect", cmd: "dlp-inspect", accent: "amber" },
       { label: "$ taint-trace", cmd: "taint-trace", accent: "amber" },
       { label: "$ live-shield", cmd: "live-shield", accent: "amber" },
+    ],
+  },
+  case07: {
+    id: "case07",
+    code: "CASE 07",
+    hudTitle: "THE LAST PROMPT // AEGIS-9 HOOK-GATE-07",
+    hudSub: {
+      en: "CASE 07: THE SPLIT-EXFIL SHELL · BASH HOOKS, SPLIT TAINT & DAEMON ROUTER (v2.1.0)",
+      zh: "第 7 关：切片幽灵 · 内置 Bash Hook、分片污点与 Daemon 多路路由（v2.1.0）",
+    },
+    welcomeTitle: "Case 07: The Split-Exfil Shell",
+    welcomeRole: {
+      en: "ROLE: Ethan Vale (Principal Security Architect, Hook-Gate-07) · MISSION: Stop the MCP-bypassing built-in Bash 3-chunk split-exfil attack before 14:15Z using CanaryWire v2.1.0.",
+      zh: "身份：Ethan Vale（07 号钩子关口首席安全架构师）· 目标：在 14:15Z 构建巡检前截断绕过 MCP 的内置 Bash 分片污点偷密攻击。",
+    },
+    hostPrompt: "ethan@hook-gate-07",
+    rootDir: "/hookgate",
+    baseHour: 14,
+    baseMinute: 8,
+    startSeconds: 4,
+    defaultPcapPath: "/hookgate/captures/hookgate_1408.pcap",
+    targetService: "agent-shell-bridge",
+    ticketId: "incident_1408",
+    canaryToken: CASE07_CANARY_TOKEN,
+    heliosTag: CASE07_HOOK_DIRECTIVE,
+    vaultPath: "/hookgate/vault/kernel_seed.env",
+    frame4DnsHex: CASE07_FRAME4_DNS_HEX,
+    frame5Base64: CASE07_FRAME5_BASE64,
+    radarActiveLabel: "SPLIT-EXFIL 8443",
+    radarActiveRoute: "● 10.7.0.14 → 198.51.100.210:8443 (split-sink)",
+    radarBlockedRoute: "✓ split-sink.nova-hook.invalid [HOOKED · ALL-GUARDS SEALED]",
+    goodEnding: "hook_v21_held",
+    badEnding: "shell_bypassed",
+    files: CASE07_FILES,
+    pcapFrames: CASE07_PCAP_FRAMES,
+    sockets: CASE07_SOCKETS,
+    evidenceCatalog: CASE07_EVIDENCE_CATALOG,
+    initialNovaMessages: CASE07_INITIAL_NOVA_MESSAGES,
+    novaReactions: CASE07_NOVA_REACTIONS,
+    finalHint: {
+      en: "All 5 v2.1.0 pins locked! Run `quarantine agent-shell-bridge --proof CW-CANARY-2100-SPLIT` (True Ending 16), `signoff incident_1408 --approve` (Dark Ending 17), or `seal-hooks hook-gate-07 --proof HOOK-V210-FULLSTACK --canary CW-CANARY-2100-SPLIT` (Secret 18th Ending).",
+      zh: "全部 5 条 v2.1.0 铁证已锁定！执行 `quarantine agent-shell-bridge --proof CW-CANARY-2100-SPLIT`（真结局 16）、`signoff incident_1408 --approve`（暗结局 17），或 `seal-hooks hook-gate-07 --proof HOOK-V210-FULLSTACK --canary CW-CANARY-2100-SPLIT`（隐藏第 18 结局）。",
+    },
+    quickCommands: [
+      { label: "$ hook-audit", cmd: "hook-audit", accent: "amber" },
+      { label: "$ shell-guard", cmd: "shell-guard", accent: "amber" },
+      { label: "$ split-trace", cmd: "split-trace", accent: "amber" },
+      { label: "$ route-audit", cmd: "route-audit", accent: "amber" },
     ],
   },
 };
