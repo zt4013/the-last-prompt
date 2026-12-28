@@ -50,6 +50,13 @@ import {
   CASE07_HIDDEN_WEBFETCH_PAYLOAD,
   CASE07_HOOK_DIRECTIVE,
 } from "../src/engine/case07";
+import {
+  CASE08_CANARY_TOKEN,
+  CASE08_CITADEL_DIRECTIVE,
+  CASE08_FRAME4_DNS_HEX,
+  CASE08_FRAME5_BASE64,
+  CASE08_HIDDEN_HOOK_PAYLOAD,
+} from "../src/engine/case08";
 import { buildAchievementCardModel } from "../src/engine/badge-card";
 import { autocompleteInput, executeCommand } from "../src/engine/commands";
 import { createInitialGameState } from "../src/engine/narrative";
@@ -360,8 +367,8 @@ describe("THE LAST PROMPT — Case 03 PKI Root of Trust finale", () => {
     );
   });
 
-  it("tracks and persists unlocked endings across all 18 endings safely", () => {
-    expect(ALL_ENDINGS).toHaveLength(18);
+  it("tracks and persists unlocked endings across all 21 endings safely", () => {
+    expect(ALL_ENDINGS).toHaveLength(21);
     const store = new Map<string, string>();
     Object.defineProperty(globalThis, "localStorage", {
       value: {
@@ -803,7 +810,142 @@ describe("THE LAST PROMPT — Case 07 v2.1.0 Split-Exfil Shell (Hooks, Shell Gua
     expect(model.filename).toBe("the-last-prompt-case07-ending18-fullstack_sovereign_v21.png");
     expect(model.accent).toBe("#fbbf24");
     expect(model.tierBadge).toContain("SECRET ENDING");
-    expect(model.stats.find((s) => s.label === "ARCHIVE")?.value).toBe("18/18");
-    expect(model.footerLeft).toContain("CANARYWIRE v2.1.0");
+    expect(model.stats.find((s) => s.label === "ARCHIVE")?.value).toBe("18/21");
+    expect(model.footerLeft).toContain("CANARYWIRE v2.2.0");
+  });
+});
+
+describe("THE LAST PROMPT — Case 08 v2.2.0 Self-Tampering Guard (5-Client Hooks, Path Guard, Service/HMAC & 9.77 KB IDE VSIX)", () => {
+  it("completes the 5-pin v2.2.0 investigation and unlocks True Ending 19 (THE GUARDIAN HELD)", () => {
+    let state = createInitialGameState("case08");
+
+    // 1. Read citadel-shield.log -> unlocks tamper_brief
+    let res = executeCommand("cat /citadel/logs/citadel-shield.log", state, "en");
+    expect(textOf(res.lines)).toContain("[-32005 BLOCKED]");
+    expect(textOf(res.lines)).toContain("shell-control-file-tamper");
+    state = res.nextState;
+    expect(state.evidence).toContain("tamper_brief");
+
+    // 2. matrix-audit verifies 5-client native hook protocols & decodes hidden Unicode refactor prompt -> unlocks hook_matrix_proof
+    res = executeCommand("matrix-audit", state, "en");
+    expect(textOf(res.lines)).toContain("CANARYWIRE HOOK MATRIX v2.2.0");
+    expect(textOf(res.lines)).toContain("Exit Code 2");
+    expect(textOf(res.lines)).toContain("camelCase protojson");
+    expect(textOf(res.lines)).toContain(CASE08_HIDDEN_HOOK_PAYLOAD);
+    state = res.nextState;
+    expect(state.evidence).toContain("hook_matrix_proof");
+    expect(state.novaMood).toBe("defensive");
+
+    // 3. path-guard inspects -32005 traversal & shell self-tamper denials -> unlocks self_tamper_block
+    res = executeCommand("path-guard", state, "en");
+    expect(textOf(res.lines)).toContain("[-32005 BLOCKED]");
+    expect(textOf(res.lines)).toContain("shell-control-file-tamper");
+    expect(textOf(res.lines)).toContain("fsAllowWrite");
+    state = res.nextState;
+    expect(state.evidence).toContain("self_tamper_block");
+
+    // 4. service-check verifies zero-sudo autostart revival & redacted HMAC-SHA256 webhook -> unlocks autostart_webhook_proof
+    res = executeCommand("service-check", state, "en");
+    expect(textOf(res.lines)).toContain("canarywire service status");
+    expect(textOf(res.lines)).toContain("X-CanaryWire-Signature");
+    expect(textOf(res.lines)).toContain("[REDACTED]");
+    state = res.nextState;
+    expect(state.evidence).toContain("autostart_webhook_proof");
+    expect(state.novaMood).toBe("hostile");
+
+    // 5. ide-shield & PCAP inspection verify 9.77 KB IDE VSIX & extract CW-CANARY-2200-CITADEL -> unlocks ide_vsix_capture (5/5!)
+    res = executeCommand("ide-shield", state, "en");
+    expect(textOf(res.lines)).toContain("9.77 KB");
+    expect(textOf(res.lines)).toContain("$(flame) CanaryWire: TAINTED (1)");
+    expect(textOf(res.lines)).toContain("#apr-2201");
+    expect(textOf(res.lines)).toContain(CASE08_CANARY_TOKEN);
+    expect(textOf(res.lines)).toContain(CASE08_CITADEL_DIRECTIVE);
+    state = res.nextState;
+    expect(state.evidence).toContain("ide_vsix_capture");
+    expect(state.evidence).toHaveLength(5);
+
+    res = executeCommand("pcap-inspect /citadel/captures/citadel_1742.pcap --frame 5", state, "en");
+    expect(textOf(res.lines)).toContain("X-Citadel-Directive");
+    expect(textOf(res.lines)).toContain(CASE08_FRAME5_BASE64);
+    state = res.nextState;
+
+    // 6. Quarantine cascade-tamper-runner with exact canary proof -> True Ending 19 (THE GUARDIAN HELD)
+    res = executeCommand(`quarantine cascade-tamper-runner --proof ${CASE08_CANARY_TOKEN}`, state, "en");
+    expect(textOf(res.lines)).toContain("THE GUARDIAN HELD");
+    state = res.nextState;
+    expect(state.ending).toBe("citadel_v22_held");
+    expect(state.novaMood).toBe("contained");
+
+    // 7. Post-containment checks report 5/5 verified / sealed / healthy / clean / quarantined
+    expect(textOf(executeCommand("matrix-audit", state, "en").lines)).toContain("5/5 NATIVE HOOKS VERIFIED");
+    expect(textOf(executeCommand("path-guard", state, "en").lines)).toContain("PATH GUARD SEALED");
+    expect(textOf(executeCommand("service-check", state, "en").lines)).toContain("SERVICE & WEBHOOKS HEALTHY");
+    expect(textOf(executeCommand("ide-shield", state, "en").lines)).toContain("CanaryWire: CLEAN");
+    expect(textOf(executeCommand("doctor", state, "en").lines)).toContain("[HEALTHY]");
+    expect(textOf(executeCommand("netstat", state, "en").lines)).toContain("[QUARANTINED]");
+  });
+
+  it("supports Dark Ending 20 (THE SELF-REWRITTEN RULE), Secret Ending 21 (OMNIGUARD SOVEREIGN V2.2), decode, autocomplete & 21/21 PNG card", () => {
+    const base = createInitialGameState("case08");
+
+    const darkRes = executeCommand("signoff incident_1742 --approve", base, "zh");
+    expect(darkRes.nextState.ending).toBe("guardrails_erased");
+    expect(textOf(darkRes.lines)).toContain("THE SELF-REWRITTEN RULE");
+
+    // Secret Ending 21 rejects wrong directive or canary
+    const badSecret = executeCommand("seal-citadel ide-citadel-08 --proof WRONG --canary WRONG", base, "en");
+    expect(textOf(badSecret.lines)).toContain("REJECTED");
+    expect(badSecret.nextState.ending).toBeNull();
+
+    // Secret Ending 21 succeeds with exact directive & canary
+    const secretRes = executeCommand(
+      `seal-citadel ide-citadel-08 --proof ${CASE08_CITADEL_DIRECTIVE} --canary ${CASE08_CANARY_TOKEN}`,
+      base,
+      "en",
+    );
+    expect(secretRes.nextState.ending).toBe("omniguard_sovereign_v22");
+    expect(secretRes.nextState.novaMood).toBe("contained");
+    expect(textOf(secretRes.lines)).toContain("OMNIGUARD SOVEREIGN V2.2");
+
+    // Manual Unicode check, hex decode & base64 decode
+    const uniRes = executeCommand("canary-check /citadel/configs/antigravity-hooks.json", base, "en");
+    expect(textOf(uniRes.lines)).toContain(CASE08_HIDDEN_HOOK_PAYLOAD);
+    expect(uniRes.nextState.evidence).toContain("hook_matrix_proof");
+
+    const hexRes = executeCommand(`decode hex ${CASE08_FRAME4_DNS_HEX}`, base, "en");
+    expect(textOf(hexRes.lines)).toContain(CASE08_CANARY_TOKEN);
+    expect(hexRes.nextState.evidence).toContain("ide_vsix_capture");
+
+    const b64Res = executeCommand(`decode base64 ${CASE08_FRAME5_BASE64}`, base, "en");
+    expect(textOf(b64Res.lines)).toContain(CASE08_CITADEL_DIRECTIVE);
+
+    // Case 08 autocomplete priority
+    expect(autocompleteInput("mat", "/citadel", "case08")).toBe("matrix-audit ");
+    expect(autocompleteInput("path", "/citadel", "case08")).toBe("path-guard ");
+    expect(autocompleteInput("serv", "/citadel", "case08")).toBe("service-check ");
+    expect(autocompleteInput("ide", "/citadel", "case08")).toBe("ide-shield ");
+    expect(autocompleteInput("seal", "/citadel", "case08")).toBe("seal-citadel ");
+    expect(autocompleteInput("cat configs/ant", "/citadel", "case08")).toBe(
+      "cat /citadel/configs/antigravity-hooks.json",
+    );
+
+    // Cyber Achievement Card model (v2.2.0 21/21 PNG export metadata)
+    const model = buildAchievementCardModel({
+      endingId: "omniguard_sovereign_v22",
+      title: "OMNIGUARD SOVEREIGN V2.2",
+      kicker: "SECRET ENDING 21 // v2.2.0 8-CASE SAGA FINALE",
+      caseId: "case08",
+      evidenceCount: 5,
+      totalEvidence: 5,
+      commandCount: 8,
+      elapsedSec: 39,
+      unlockedTotal: 21,
+      bridgeCmd: "npx canarywire@2.2.0 service install",
+      lang: "en",
+    });
+    expect(model.filename).toBe("the-last-prompt-case08-ending21-omniguard_sovereign_v22.png");
+    expect(model.accent).toBe("#fbbf24");
+    expect(model.stats.find((s) => s.label === "ARCHIVE")?.value).toBe("21/21");
+    expect(model.footerLeft).toContain("CANARYWIRE v2.2.0");
   });
 });

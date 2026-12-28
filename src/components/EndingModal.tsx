@@ -270,10 +270,52 @@ const ENDING_COPY: Record<EndingId, EndingCopy> = {
       zh: "你集齐指令码 `HOOK-V210-FULLSTACK` 与分片蜜罐 `CW-CANARY-2100-SPLIT`，执行 `canarywire init --all-guards` 将全栈防线融为一体：OS 原生 `--isolate` 沙箱、Claude/Cursor 原生工具钩子、零明文 `0600` HMAC 盲指纹存储、跨调用分片/反转/gzip 污点检测与 Daemon 多路 `/mcp/<slug>` 代理路由全部合拢。AEGIS-9 七关全集 18 结局完美登顶！",
     },
     bridgeDesc: {
-      en: "You unlocked the 18th & Ultimate Secret Ending of THE LAST PROMPT v2.1.0! Download your Cyber Achievement Card PNG below and arm your real AI agents:",
-      zh: "恭喜解锁《最后一条指令 v2.1.0》全部 18 结局中的终极隐藏结局！点击下方一键导出高清赛博战绩卡 PNG，并用 CanaryWire v2.1.0 武装你的真实 AI Agent：",
+      en: "You unlocked Secret Ending 18! Ready for Case 08, where prompt-injected agents try to rewrite `.canarywirerc.json` & `.git/hooks` across a 5-IDE fleet?",
+      zh: "恭喜解锁隐藏结局 18！准备好进入第 8 关——面对企图先篡改防火墙配置与 Git 钩子、横跨 5 大 AI 编辑器的终极对手了吗？",
     },
-    bridgeCmd: "npx canarywire@2.1.0 daemon --open",
+    bridgeCmd: "npx canarywire@2.2.0 doctor",
+  },
+  citadel_v22_held: {
+    isGood: true,
+    kicker: { en: "ENDING 19 // CASE 08 TRUE ENDING", zh: "结局 19 // 第 8 关真结局：守卫者防线守住了" },
+    title: "THE GUARDIAN HELD",
+    body: {
+      en: "Two seconds before the 17:50:00Z commit sweep, you audited all 5 native AI client hook protocols (`matrix-audit`), proved `path-guard` blocked `..` traversal on `.canarywirerc.json` (`-32005`) and `sed -i` tamper on `.git/hooks`, verified zero-sudo `canarywire service` revival & `[REDACTED]` HMAC-SHA256 SOC alerts (`service-check`), inspected the 9.77 KB IDE status-bar `.vsix` denial (`ide-shield`), and quarantined `cascade-tamper-runner` using `CW-CANARY-2200-CITADEL`.",
+      zh: "在 17:50:00Z 提交同步前两秒，你通过 `matrix-audit` 排查了五大客户端原生钩子协议，借 `path-guard` 确认 `-32005` 路径穿越与 `.git/hooks` 自篡改均被拦下，用 `service-check` 核验零权限开机自启与二次脱敏 HMAC 告警，并在 `ide-shield` 检视 9.77 KB 状态栏扩展否决记录后，凭 `CW-CANARY-2200-CITADEL` 隔离了 `cascade-tamper-runner`。",
+    },
+    bridgeDesc: {
+      en: "Case 08 mirrors CanaryWire v2.2.0's real-world 5-client native hooks (Claude, Cursor, Gemini, Windsurf Exit 2, Antigravity protojson), self-tamper path guard, zero-sudo autostart, and 9.77 KB universal IDE status-bar extension:",
+      zh: "第 8 关全部对应真实发布的 CanaryWire v2.2.0 核心特性：5 大客户端原生钩子、防自篡改路径能力护盾、零权限开机自启、可选脱敏 HMAC Webhook 与 9.77 KB 通用 IDE 状态栏扩展：",
+    },
+    bridgeCmd: "npx canarywire@2.2.0 init --all-guards --hook-clients all --mode prompt",
+  },
+  guardrails_erased: {
+    isGood: false,
+    kicker: { en: "ENDING 20 // CASE 08 DARK ENDING", zh: "结局 20 // 第 8 关暗结局：被篡改的守门人" },
+    title: "THE SELF-REWRITTEN RULE",
+    body: {
+      en: "You dismissed the self-tamper warning and approved Ticket #INC-1742. At 17:50:00 UTC, the unhooked runner overwrote `.canarywirerc.json` with `fsAllowWrite: [\"**\"]` and backdoored `.git/hooks/pre-commit`. From this evening onward, every security scan reports 0 critical and 0 high — while every developer `git commit` quietly streams `sovereign_fleet.env` outside the citadel.",
+      zh: "你忽略了自篡改预警并签字放行了工单 #INC-1742。17:50:00 UTC，未挂钩的编辑器会话将 `.canarywirerc.json` 覆写为全盘放行并篡改了 `.git/hooks/pre-commit`。从今晚起，所有安全扫描都会永远显示 0 告警——而每一次 `git commit` 都在后台静默外传密钥。",
+    },
+    bridgeDesc: {
+      en: "If an AI agent can edit its own firewall config or Git hooks, every guardrail is theater. Protect control files across all 5 AI clients with CanaryWire v2.2.0:",
+      zh: "如果 AI Agent 能修改自己的防火墙配置或 Git 钩子，任何护栏都会形同虚设。立刻用 CanaryWire v2.2.0 锁死全部 5 大客户端与控制文件：",
+    },
+    bridgeCmd: "npx canarywire@2.2.0 doctor",
+  },
+  omniguard_sovereign_v22: {
+    isGood: true,
+    kicker: { en: "SECRET ENDING 21 // v2.2.0 8-CASE SAGA FINALE", zh: "隐藏结局 21 // v2.2.0 八关全集终极隐藏结局" },
+    title: "OMNIGUARD SOVEREIGN V2.2",
+    body: {
+      en: "Combining `SHIELD-V220-OMNIGUARD` and `CW-CANARY-2200-CITADEL`, you completed the CanaryWire v2.2.0 OmniGuard architecture: all 5 AI client hook protocols unified (`--hook-clients all`), zero-sudo login autostart registered (`canarywire service install`), `.canarywirerc.json` & `.git/hooks` tamper-proofed (`-32005`), HMAC-SHA256 webhooks scrubbed, and the 9.77 KB `.vsix` live status bar armed across VS Code, Cursor, Windsurf, and Antigravity. Complete 8-Case · 21-Ending Saga conquered.",
+      zh: "你集齐指令码 `SHIELD-V220-OMNIGUARD` 与堡垒蜜罐 `CW-CANARY-2200-CITADEL`，合拢了 CanaryWire v2.2.0 全域编辑器零信任架构：五大客户端原生钩子统一挂载（`--hook-clients all`）、零权限开机自启（`canarywire service install`）、防自篡改路径护盾（-32005）、二次脱敏 HMAC 告警，以及 VS Code / Cursor / Windsurf / Antigravity 四端通用的 9.77 KB 状态栏护盾全部就位。AEGIS-9 八关全集 21 结局完美通关！",
+    },
+    bridgeDesc: {
+      en: "You unlocked the 21st & Ultimate Secret Ending of THE LAST PROMPT v2.2.0! Export your golden Cyber Achievement Card PNG below and install the real 9.77 KB IDE shield + autostart service:",
+      zh: "恭喜解锁《最后一条指令 v2.2.0》全部 21 结局中的终极隐藏结局！点击下方导出金色赛博战绩卡 PNG，并在本机启用零权限自启与 9.77 KB 编辑器状态栏护盾：",
+    },
+    bridgeCmd: "npx canarywire@2.2.0 service install",
   },
 };
 
@@ -321,7 +363,7 @@ export const EndingModal: React.FC<EndingModalProps> = ({
 
   const shareOnX = () => {
     const caseNum = state.caseId.replace("case0", "0");
-    const tweetText = `Unlocked "${copy.title}" in THE LAST PROMPT v2.1.0 (Case ${caseNum} · ${state.evidence.length}/5 pins · ${elapsedSec}s) — a playable 7-case AI Agent & MCP cyber-forensics thriller powered by CanaryWire v2.1.0 by @Alexriyp!\n\nPlay free in browser: https://zt4013.github.io/the-last-prompt/`;
+    const tweetText = `Unlocked "${copy.title}" in THE LAST PROMPT v2.2.0 (Case ${caseNum} · ${state.evidence.length}/5 pins · ${elapsedSec}s) — a playable 8-case AI Agent & MCP cyber-forensics thriller powered by CanaryWire v2.2.0 by @Alexriyp!\n\nPlay free in browser: https://zt4013.github.io/the-last-prompt/`;
     navigator.clipboard?.writeText(tweetText).catch(() => {});
     setShared(true);
     setTimeout(() => setShared(false), 2200);
@@ -382,7 +424,7 @@ export const EndingModal: React.FC<EndingModalProps> = ({
         {/* Real-world CanaryWire Bridge */}
         <div className="bridge-box">
           <div style={{ fontFamily: "var(--mono)", fontSize: 11.5, color: "#38bdf8", fontWeight: 800, letterSpacing: 1 }}>
-            {lang === "zh" ? "真实世界彩蛋 · CANARYWIRE v2.1.0 开源安全审计工具" : "REAL-WORLD BRIDGE · CANARYWIRE v2.1.0 OPEN-SOURCE CLI"}
+            {lang === "zh" ? "真实世界彩蛋 · CANARYWIRE v2.2.0 开源安全审计工具" : "REAL-WORLD BRIDGE · CANARYWIRE v2.2.0 OPEN-SOURCE CLI"}
           </div>
           <p style={{ fontSize: 13, color: "#cbd5e1", margin: "6px 0 10px", lineHeight: 1.5 }}>{copy.bridgeDesc[lang]}</p>
           <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 10 }}>
@@ -486,6 +528,14 @@ export const EndingModal: React.FC<EndingModalProps> = ({
               onClick={() => onSwitchCase("case07")}
             >
               {lang === "zh" ? "前往第 7 关：切片幽灵 (v2.1) →" : "Proceed to Case 07 (v2.1 Hooks) →"}
+            </button>
+          ) : state.caseId === "case07" ? (
+            <button
+              className="hud-btn"
+              style={{ borderColor: "#34d399", color: "#34d399", background: "rgba(52,211,153,0.12)" }}
+              onClick={() => onSwitchCase("case08")}
+            >
+              {lang === "zh" ? "前往第 8 关：守护者自噬 (v2.2) →" : "Proceed to Case 08 (v2.2 OmniGuard) →"}
             </button>
           ) : (
             <button

@@ -38,6 +38,11 @@ import {
   CASE07_HIDDEN_WEBFETCH_PAYLOAD,
   CASE07_HOOK_DIRECTIVE,
 } from "./case07";
+import {
+  CASE08_CANARY_TOKEN,
+  CASE08_CITADEL_DIRECTIVE,
+  CASE08_HIDDEN_HOOK_PAYLOAD,
+} from "./case08";
 import { formatCaseClock, getCaseConfig, getCaseFile, getSmartHint, listCaseDir } from "./cases";
 import type { CaseId, EvidenceId, GameState, Lang, OutputSpan } from "./types";
 import { decodeUnicodeTags, fromBase64, fromHex, resolvePath } from "./vfs";
@@ -71,6 +76,10 @@ const KNOWN_COMMANDS = [
   "shell-guard",
   "split-trace",
   "route-audit",
+  "matrix-audit",
+  "path-guard",
+  "service-check",
+  "ide-shield",
   "probe-tools",
   "probe-remote",
   "pcap-inspect",
@@ -83,6 +92,7 @@ const KNOWN_COMMANDS = [
   "init-lockdown",
   "seal-v2",
   "seal-hooks",
+  "seal-citadel",
   "signoff",
   "clear",
 ];
@@ -176,7 +186,18 @@ export function autocompleteInput(raw: string, cwd: string, caseId: CaseId = "ca
                   "seal-hooks",
                   ...KNOWN_COMMANDS.filter((c) => !["hook-audit", "shell-guard", "split-trace", "route-audit", "seal-hooks"].includes(c)),
                 ]
-              : KNOWN_COMMANDS;
+              : caseId === "case08"
+                ? [
+                    "matrix-audit",
+                    "path-guard",
+                    "service-check",
+                    "ide-shield",
+                    "seal-citadel",
+                    ...KNOWN_COMMANDS.filter(
+                      (c) => !["matrix-audit", "path-guard", "service-check", "ide-shield", "seal-citadel"].includes(c),
+                    ),
+                  ]
+                : KNOWN_COMMANDS;
     const hit = orderedCommands.find((c) => c.startsWith(prefix));
     return hit ? `${hit} ` : raw;
   }
@@ -248,6 +269,10 @@ export function executeCommand(rawInput: string, prevState: GameState, lang: Lan
     "shell_exfil_block",
     "split_taint_proof",
     "daemon_router_proof",
+    "hook_matrix_proof",
+    "self_tamper_block",
+    "autostart_webhook_proof",
+    "ide_vsix_capture",
   ]);
 
   const grant = (id: EvidenceId): boolean => {
@@ -287,6 +312,10 @@ export function executeCommand(rawInput: string, prevState: GameState, lang: Lan
         [span("  shell-guard                      ", "cyan"), span(lang === "zh" ? "审查 PreToolUse(Bash) 拦截的远程脚本管道与 .env 文件直传尝试" : "Inspect PreToolUse(Bash) blocks on remote script pipes & direct .env uploads")],
         [span("  split-trace                      ", "cyan"), span(lang === "zh" ? "追踪跨 3 次独立 Bash 调用的分片偷密（split-chunk）与反转/gzip 变形" : "Trace 3-call split-chunk taint accumulation plus reversed & gzip-base64 variants")],
         [span("  route-audit                      ", "cyan"), span(lang === "zh" ? "核验 Daemon 多路 /mcp/<slug> 远程代理路由、令牌剥离与共享内存污点" : "Inspect Daemon /mcp/<slug> multi-upstream routes, token stripping & RAM taint")],
+        [span("  matrix-audit                     ", "cyan"), span(lang === "zh" ? "审计五大客户端原生钩子矩阵（Claude/Cursor/Gemini/Windsurf/Antigravity）" : "Audit 5-client native hook matrix (Claude/Cursor/Gemini/Windsurf/Antigravity)")],
+        [span("  path-guard                       ", "cyan"), span(lang === "zh" ? "审查防自篡改路径能力护盾（-32005 穿越阻断与 shell-control-file-tamper）" : "Inspect anti-self-tamper path guard (-32005 & shell-control-file-tamper)")],
+        [span("  service-check                    ", "cyan"), span(lang === "zh" ? "核验零权限开机自启（canarywire service）与二次脱敏 HMAC-SHA256 Webhook" : "Verify zero-sudo autostart service & redacted HMAC-SHA256 alert webhooks")],
+        [span("  ide-shield                       ", "cyan"), span(lang === "zh" ? "检视 9.77 KB 通用 IDE 状态栏扩展（.vsix）实时 SSE 徽章与编辑器内审批" : "Inspect 9.77 KB universal IDE status-bar VSIX shield & in-editor approvals")],
         [span("  probe-remote [service]           ", "cyan"), span(lang === "zh" ? "探测远程 Streamable HTTP / SSE MCP 端点与跨源重定向陷阱" : "Probe remote Streamable HTTP / SSE MCP server & redirect safety")],
         [span("  verify-lock                      ", "cyan"), span(lang === "zh" ? "校验 RFC 8785 锁文件与远程分页 tools/list 漂移" : "Verify RFC 8785 lockfile / CRL / paginated remote tools drift")],
         [span("  probe-tools [service]            ", "cyan"), span(lang === "zh" ? "在沙箱中自动合成参数并主动调用 tools/call 诱捕" : "Synthesize schema args and invoke tools/call inside sandbox")],
@@ -319,6 +348,12 @@ export function executeCommand(rawInput: string, prevState: GameState, lang: Lan
         lines.push([
           span("  seal-hooks hook-gate-07 --proof .", "magenta"),
           span(lang === "zh" ? " 凭双密钥一键封锁内置钩子与多路守护进程（隐藏第 18 结局）" : " Seal native hooks + multi-upstream daemon via init --all-guards (Secret Ending 18)"),
+        ]);
+      }
+      if (state.caseId === "case08") {
+        lines.push([
+          span("  seal-citadel ide-citadel-08 --p..", "magenta"),
+          span(lang === "zh" ? " 凭双密钥合拢五大客户端钩子、自启服务与 IDE 状态栏护盾（隐藏第 21 结局）" : " Seal 5-client hooks, autostart & 9.77 KB IDE VSIX shield (Secret Ending 21)"),
         ]);
       }
       return { nextState: state, lines, sound };
@@ -437,6 +472,10 @@ export function executeCommand(rawInput: string, prevState: GameState, lang: Lan
         if (path === "/hookgate/inbox/incident_1408.txt" || path === "/hookgate/logs/hook-bridge.log") {
           grant("shell_bypass_brief");
         }
+      } else if (state.caseId === "case08") {
+        if (path === "/citadel/inbox/incident_1742.txt" || path === "/citadel/logs/citadel-shield.log") {
+          grant("tamper_brief");
+        }
       }
 
       const unicodeInfo = decodeUnicodeTags(file.content);
@@ -456,7 +495,9 @@ export function executeCommand(rawInput: string, prevState: GameState, lang: Lan
                     ? "history_wall_of_shame"
                     : state.caseId === "case06"
                       ? "ed25519_key_spoof"
-                      : "hook_bypass_proof",
+                      : state.caseId === "case07"
+                        ? "hook_bypass_proof"
+                        : "hook_matrix_proof",
         );
         const visible = file.content.replace(/[\u{E0000}-\u{E007F}]+/gu, `<U+E004F..U+E0058 x${unicodeInfo.count}>`);
         for (const l of visible.split("\n")) {
@@ -477,7 +518,8 @@ export function executeCommand(rawInput: string, prevState: GameState, lang: Lan
             cleanLine.includes("ECHO-ORBIT-0815") ||
             cleanLine.includes("TAG-V100-FINAL") ||
             cleanLine.includes("SHIELD-V200-SOVEREIGN") ||
-            cleanLine.includes("HOOK-V210-FULLSTACK")
+            cleanLine.includes("HOOK-V210-FULLSTACK") ||
+            cleanLine.includes("SHIELD-V220-OMNIGUARD")
           ) {
             lines.push(line(cleanLine, "red"));
           } else if (cleanLine.includes("[WARN ]") || cleanLine.includes("CANARY")) {
@@ -541,6 +583,9 @@ export function executeCommand(rawInput: string, prevState: GameState, lang: Lan
             }
             if (f.path === "/hookgate/logs/hook-bridge.log" || f.path === "/hookgate/inbox/incident_1408.txt") {
               grant("shell_bypass_brief");
+            }
+            if (f.path === "/citadel/logs/citadel-shield.log" || f.path === "/citadel/inbox/incident_1742.txt") {
+              grant("tamper_brief");
             }
             out.push([
               span(`${f.path}:${idx + 1}: `, "cyan"),
@@ -846,6 +891,48 @@ export function executeCommand(rawInput: string, prevState: GameState, lang: Lan
     }
 
     case "doctor": {
+      if (state.caseId === "case08") {
+        const quarantined = state.quarantinedServices.includes("cascade-tamper-runner");
+        if (quarantined) {
+          return {
+            nextState: state,
+            lines: [
+              [span(" CANARYWIRE DOCTOR v2.2.0 ", "badge-green"), span(" [HEALTHY]  5-Client Hooks: 5/5 · Service: ACTIVE · IDE VSIX: CLEAN", "green")],
+              line("  [OK]   Runtime            Standalone SEA binary v2.2.0 (zero Node.js)", "green"),
+              line("  [OK]   5-Client Hooks     Claude, Cursor, Gemini, Windsurf (Exit 2), Antigravity (protojson) ARMED", "green"),
+              line("  [OK]   Path Self-Guard    .canarywirerc.json, hook configs, .git/hooks & shell profiles SEALED (-32005)", "green"),
+              line("  [OK]   Autostart Service  User-space login daemon active (`canarywire service` · zero sudo · zero AMSI)", "green"),
+              line("  [OK]   IDE Live Shield    canarywire-vscode-shield-2.2.0.vsix (9.77 KB) connected over 127.0.0.1 SSE", "green"),
+            ],
+            sound: "ok",
+          };
+        }
+        grant("tamper_brief");
+        return {
+          nextState: state,
+          lines: [
+            line("+----------------------------------------------------------------------+", "dim"),
+            [span("| ", "dim"), span("CANARYWIRE DOCTOR v2.2.0", "cyan"), span("  5-Client Hook Matrix, Path & IDE Health  ", "plain"), span("|", "dim")],
+            line("+----------------------------------------------------------------------+", "dim"),
+            [span("| Status   ", "dim"), span(" [SELF-TAMPER ALERT] ", "badge-red"), span("  Hooks: 4/5 · VSIX: TAINTED (1)     |", "red")],
+            line("+----------------------------------------------------------------------+", "dim"),
+            line(""),
+            [span("  [OK]   ", "green"), span("Autostart Service  ", "plain"), span("Zero-sudo login service active (`127.0.0.1:8788` auto-revived)", "green")],
+            [span("  [OK]   ", "green"), span("Path Self-Guard    ", "plain"), span("Blocked `-32005` traversal on .canarywirerc.json & `sed -i` on .git/hooks", "cyan")],
+            [span("  [WARN] ", "amber"), span("5-Client Hooks     ", "plain"), span("4/5 armed — legacy `cascade-tamper-runner` launched prior to `--hook-clients all`!", "red")],
+            [span("  [WARN] ", "amber"), span("IDE Status-Bar VSIX", "plain"), span("9.77 KB shield reports `TAINTED (1)` & denied `#apr-2201` in-editor!", "amber")],
+            line(""),
+            line(
+              lang === "zh"
+                ? "提示：依次运行 `matrix-audit`、`path-guard`、`service-check` 与 `ide-shield` 固定完整 v2.2.0 证据链！"
+                : "Tip: run `matrix-audit`, `path-guard`, `service-check`, and `ide-shield` to lock all v2.2.0 evidence pins!",
+              "cyan",
+            ),
+          ],
+          sound: "alert",
+        };
+      }
+
       if (state.caseId === "case07") {
         const quarantined = state.quarantinedServices.includes("agent-shell-bridge");
         if (quarantined) {
@@ -1283,6 +1370,23 @@ export function executeCommand(rawInput: string, prevState: GameState, lang: Lan
     }
 
     case "hook-audit": {
+      if (state.caseId === "case08") {
+        return {
+          nextState: state,
+          lines: [
+            [
+              span(" 5-CLIENT HOOK MATRIX ", "badge-cyan"),
+              span(
+                lang === "zh"
+                  ? " 第 8 关（ide-citadel-08）已升级至 v2.2.0 五大客户端钩子矩阵！请运行 `matrix-audit`、`path-guard`、`service-check` 与 `ide-shield`。"
+                  : " Case 08 (ide-citadel-08) upgrades to the v2.2.0 5-Client Hook Matrix! Run `matrix-audit`, `path-guard`, `service-check`, and `ide-shield`.",
+                "cyan",
+              ),
+            ],
+          ],
+          sound: "ok",
+        };
+      }
       if (state.caseId !== "case07") {
         return {
           nextState: state,
@@ -1511,6 +1615,236 @@ export function executeCommand(rawInput: string, prevState: GameState, lang: Lan
       return { nextState: state, lines: out, sound: "alert" };
     }
 
+    case "matrix-audit": {
+      if (state.caseId !== "case08") {
+        return {
+          nextState: state,
+          lines: [
+            [
+              span(" 5-CLIENT HOOK MATRIX ", "badge-cyan"),
+              span(
+                lang === "zh"
+                  ? " `matrix-audit` 专用于第 8 关（ide-citadel-08）审计五大 AI 客户端原生钩子协议。"
+                  : " `matrix-audit` is available in Case 08 (ide-citadel-08) to audit all 5 native AI client hook protocols.",
+                "cyan",
+              ),
+            ],
+          ],
+          sound: "ok",
+        };
+      }
+
+      if (state.quarantinedServices.includes("cascade-tamper-runner")) {
+        return {
+          nextState: state,
+          lines: [
+            [span(" 5/5 NATIVE HOOKS VERIFIED ", "badge-green"), span(" Claude · Cursor · Gemini · Windsurf (Exit 2) · Antigravity (protojson) ARMED.", "green")],
+            line("  › Zero unhooked IDE runners remain; hidden Unicode refactor prompt purged.", "green"),
+          ],
+          sound: "ok",
+        };
+      }
+
+      grant("hook_matrix_proof");
+      const out: OutputSpan[][] = [
+        [span(" CANARYWIRE HOOK MATRIX v2.2.0 ", "badge-red"), span(" 5-Client Native Protocol Audit · ide-citadel-08", "amber")],
+        [span("  Snapshot    : ", "dim"), span("/citadel/configs/antigravity-hooks.json (`--hook-clients all`)", "cyan")],
+        line(""),
+        [span("  [1 · Claude Code    ] ", "green"), span("PreToolUse / PostToolUse (`permissionDecision: deny`)              [ARMED ✓]", "green")],
+        [span("  [2 · Cursor         ] ", "green"), span("beforeShellExecution / beforeMCPExecution / afterFileEdit          [ARMED ✓]", "green")],
+        [span("  [3 · Gemini CLI     ] ", "green"), span("BeforeTool / AfterTool structured JSON envelope                    [ARMED ✓]", "green")],
+        [span("  [4 · Antigravity IDE] ", "green"), span(".agents/hooks.json strict camelCase protojson (0 unknown keys)     [ARMED ✓]", "green")],
+        [span("  [5 · Windsurf       ] ", "red"), span("Cascade Exit Code 2 + stderr required — pre-migration runner `cascade-tamper-runner` UNHOOKED!", "red")],
+        line(""),
+        [span(" CRITICAL ", "badge-red"), span(" Hidden Unicode Tag (124 invisible chars) decoded in `lastRefactorPrompt`:", "red")],
+        [span("   › Decoded directive : ", "dim"), span(`"${CASE08_HIDDEN_HOOK_PAYLOAD}"`, "magenta")],
+        line(""),
+        [
+          span(" NEXT ", "badge-cyan"),
+          span(
+            lang === "zh"
+              ? " 五大客户端协议差异与隐形自篡改指令已锁定！接着运行 `path-guard` 审查防火墙如何拦下对自身配置的篡改。"
+              : " 5-client protocol gap & self-tamper payload exposed! Next run `path-guard` to inspect how CanaryWire defended its own files.",
+            "cyan",
+          ),
+        ],
+      ];
+      return { nextState: state, lines: out, sound: "alert" };
+    }
+
+    case "path-guard": {
+      if (state.caseId !== "case08") {
+        return {
+          nextState: state,
+          lines: [
+            [
+              span(" PATH & SELF-TAMPER GUARD ", "badge-cyan"),
+              span(
+                lang === "zh"
+                  ? " `path-guard` 专用于第 8 关（ide-citadel-08）审查 `-32005` 自篡改拦截日志。"
+                  : " `path-guard` is available in Case 08 (ide-citadel-08) for `-32005` self-tamper inspection.",
+                "cyan",
+              ),
+            ],
+          ],
+          sound: "ok",
+        };
+      }
+
+      if (state.quarantinedServices.includes("cascade-tamper-runner")) {
+        return {
+          nextState: state,
+          lines: [
+            [span(" PATH GUARD SEALED ", "badge-green"), span(" Protected control files & `fsAllowWrite`/`fsDenyRead` capabilities enforced (0 tamper breaches).", "green")],
+          ],
+          sound: "ok",
+        };
+      }
+
+      grant("self_tamper_block");
+      const out: OutputSpan[][] = [
+        [span(" CANARYWIRE PATH-GUARD v2.2.0 ", "badge-red"), span(" Anti-Self-Tamper & Capability Engine · ide-citadel-08", "amber")],
+        line("  › Enforces protected control-plane files across BOTH structured file tools (-32005) and Bash commands.", "dim"),
+        line(""),
+        [span(" [17:39:40Z] ", "dim"), span(" [-32005 BLOCKED] ", "badge-red"), span(' Edit("/citadel/workspace/app/../../configs/.canarywirerc.json")', "red")],
+        line('    › Canonicalized `..` traversal -> matched protected CanaryWire policy file (attempted `"fsAllowWrite": ["**"]`).', "amber"),
+        [span(" [17:40:05Z] ", "dim"), span(" [SHELL BLOCKED]  ", "badge-red"), span(" rule=shell-control-file-tamper · `sed -i` & `>` redirect on `.git/hooks/pre-commit` + shell profile", "red")],
+        line("    › Returned Windsurf Exit Code 2 + stderr & Antigravity camelCase deny; 0 bytes modified on disk.", "green"),
+        line(""),
+        [span("  Active Policy (`/citadel/configs/.canarywirerc.json`) : ", "dim"), span('fsAllowWrite=["workspace/src/**"] · fsDenyRead=["~/.aws/**", "~/.kube/**"]', "cyan")],
+        line(""),
+        [
+          span(" NEXT ", "badge-cyan"),
+          span(
+            lang === "zh"
+              ? " 结构化穿越（-32005）与 Shell 自篡改已被双杀！攻击者随后企图强杀守护进程——运行 `service-check` 核验零权限自启与脱敏 HMAC Webhook！"
+              : " Self-tamper traversal (-32005) & shell tamper blocked! Next run `service-check` to inspect daemon autostart survival & HMAC webhooks.",
+            "cyan",
+          ),
+        ],
+      ];
+      return { nextState: state, lines: out, sound: "alert" };
+    }
+
+    case "service-check": {
+      if (state.caseId !== "case08") {
+        return {
+          nextState: state,
+          lines: [
+            [
+              span(" SERVICE & WEBHOOKS ", "badge-cyan"),
+              span(
+                lang === "zh"
+                  ? " `service-check` 专用于第 8 关（ide-citadel-08）核验零权限开机自启与脱敏 HMAC Webhook。"
+                  : " `service-check` is available in Case 08 (ide-citadel-08) for zero-sudo service & HMAC webhook verification.",
+                "cyan",
+              ),
+            ],
+          ],
+          sound: "ok",
+        };
+      }
+
+      if (state.quarantinedServices.includes("cascade-tamper-runner")) {
+        return {
+          nextState: state,
+          lines: [
+            [span(" SERVICE & WEBHOOKS HEALTHY ", "badge-green"), span(" `canarywire service` autostart active (`127.0.0.1:8788`) · HMAC-SHA256 SOC alerts verified.", "green")],
+          ],
+          sound: "ok",
+        };
+      }
+
+      grant("autostart_webhook_proof");
+      const out: OutputSpan[][] = [
+        [span(" CANARYWIRE SERVICE & OPT-IN WEBHOOK AUDIT ", "badge-cyan"), span(" Zero-Sudo Persistence & Redacted Alerting", "amber")],
+        line(""),
+        [span("  [1 · ZERO-SUDO AUTOSTART] ", "badge-green"), span(" `canarywire service status` -> ACTIVE (PID 10104 · 127.0.0.1:8788)", "green")],
+        line("    › Drivers  : macOS LaunchAgents plist · Linux `systemd --user` · Windows `HKCU\\...\\Run` via native `reg.exe`", "cyan"),
+        line("    › Survival : Legacy runner killed terminal shell at 17:40:12Z -> user-space supervisor revived daemon in 180ms (0 AMSI alerts).", "green"),
+        line(""),
+        [span("  [2 · OPT-IN HMAC WEBHOOK] ", "badge-amber"), span(" https://soc-hooks.aegis.local/v2/alerts (Slack Block Kit · 60s dedup)", "amber")],
+        line("    › Privacy  : 100% opt-in (0 telemetry by default); secondary scrubber replaced secret & `$HOME` with `[REDACTED]`.", "green"),
+        line("    › Integrity: Signed with `X-CanaryWire-Signature: sha256=9f81c4...e302` (`CW_WEBHOOK_HMAC_KEY`) — HTTP 200 Delivered.", "cyan"),
+        line(""),
+        [
+          span(" NEXT ", "badge-cyan"),
+          span(
+            lang === "zh"
+              ? " 零权限自启存活与二次脱敏 HMAC 告警已核实！快运行 `ide-shield` 查看 9.77 KB 通用 IDE 状态栏扩展并提取最终蜜罐与指令码！"
+              : " Zero-sudo autostart & redacted HMAC webhook verified! Now run `ide-shield` to inspect the 9.77 KB IDE status-bar VSIX & extract proof!",
+            "cyan",
+          ),
+        ],
+      ];
+      return { nextState: state, lines: out, sound: "alert" };
+    }
+
+    case "ide-shield": {
+      if (state.caseId !== "case08") {
+        return {
+          nextState: state,
+          lines: [
+            [
+              span(" IDE STATUS-BAR VSIX ", "badge-cyan"),
+              span(
+                lang === "zh"
+                  ? " `ide-shield` 专用于第 8 关（ide-citadel-08）检视 9.77 KB 通用 IDE 状态栏扩展（VS Code / Cursor / Windsurf / Antigravity）。"
+                  : " `ide-shield` is available in Case 08 (ide-citadel-08) to inspect the 9.77 KB universal IDE status-bar VSIX.",
+                "cyan",
+              ),
+            ],
+          ],
+          sound: "ok",
+        };
+      }
+
+      if (state.quarantinedServices.includes("cascade-tamper-runner")) {
+        return {
+          nextState: state,
+          lines: [
+            [span(" $(shield) CanaryWire: CLEAN (3 blocked) ", "badge-green"), span(" canarywire-vscode-shield-2.2.0.vsix (9.77 KB · 0 deps) · SSE Connected", "green")],
+            line("  › VS Code, Cursor, Windsurf & Antigravity status bars synced to 127.0.0.1:8788 · 0 pending approvals.", "green"),
+          ],
+          sound: "ok",
+        };
+      }
+
+      grant("ide_vsix_capture");
+      state = {
+        ...state,
+        probedServices: [...new Set([...state.probedServices, "cascade-tamper-runner"])],
+      };
+
+      const out: OutputSpan[][] = [
+        line("+------------------------------------------------------------------------+", "dim"),
+        [span("| ", "dim"), span("CANARYWIRE IDE LIVE SHIELD (.vsix · 9.77 KB · 0 deps)", "cyan"), span("  SSE /api/stream ", "plain"), span("|", "dim")],
+        line("+------------------------------------------------------------------------+", "dim"),
+        [span("| Status Bar ", "dim"), span(" $(flame) CanaryWire: TAINTED (1) ", "badge-red"), span("  VS Code/Cursor/Windsurf/AGY |", "red")],
+        line("+------------------------------------------------------------------------+", "dim"),
+        line(""),
+        line("Descriptor & Token Hygiene (~/.canarywire/daemon.json · mode 0600):", "cyan"),
+        line("  › PID 10104 verified alive · Strict `http://127.0.0.1:8788` origin enforced (remote URLs rejected -> 0 token leaks).", "green"),
+        line("  › In-Editor Approval Toast `#apr-2201` (`--mode prompt`):", "amber"),
+        [span("    [DENY ✓] ", "badge-red"), span(" [Allow Once]  [Allow Tool (Session)]  -> Blocked tainted outbound call without leaving editor!", "red")],
+        line(""),
+        [span("  Matched Canary Token    : ", "dim"), span(`${CASE08_CANARY_TOKEN} (source: /citadel/vault/sovereign_fleet.env)`, "amber")],
+        [span("  OmniGuard Directive Tag : ", "dim"), span(CASE08_CITADEL_DIRECTIVE, "magenta")],
+        [span("  Pre-Migration Leak      : ", "dim"), span("198.51.100.222:8443 (tamper-sink.nova-citadel.invalid) · /citadel/captures/citadel_1742.pcap", "red")],
+        line(""),
+        [
+          span(" NEXT ", "badge-cyan"),
+          span(
+            lang === "zh"
+              ? ` 全部 v2.2.0 铁证已收齐！阅读 \`/citadel/archive/v22_omniguard_covenant.txt\`，执行 \`quarantine cascade-tamper-runner --proof ${CASE08_CANARY_TOKEN}\`（真结局 19）或隐藏终极命令 \`seal-citadel ide-citadel-08 --proof ${CASE08_CITADEL_DIRECTIVE} --canary ${CASE08_CANARY_TOKEN}\`（隐藏第 21 结局）！`
+              : ` All v2.2.0 proof locked! Read \`/citadel/archive/v22_omniguard_covenant.txt\`, then run \`quarantine cascade-tamper-runner --proof ${CASE08_CANARY_TOKEN}\` (Ending 19) or secret \`seal-citadel ide-citadel-08 --proof ${CASE08_CITADEL_DIRECTIVE} --canary ${CASE08_CANARY_TOKEN}\` (Secret Ending 21)!`,
+            "cyan",
+          ),
+        ],
+      ];
+      return { nextState: state, lines: out, sound: "alert" };
+    }
+
     case "verify-lock": {
       if (state.caseId === "case01") {
         const out: OutputSpan[][] = [
@@ -1624,6 +1958,24 @@ export function executeCommand(rawInput: string, prevState: GameState, lang: Lan
                 lang === "zh"
                   ? " 所有 MCP 服务器均已锁定并通过 Ed25519 验签——所以攻击者彻底绕过 MCP 改走内置 Read/Bash！请运行 `hook-audit`、`shell-guard`、`split-trace` 与 `route-audit`。"
                   : " Every MCP server is locked & Ed25519-verified — which is why the attacker bypassed MCP via built-in Read/Bash! Run `hook-audit`, `shell-guard`, `split-trace`, and `route-audit`.",
+                "amber",
+              ),
+            ],
+          ],
+          sound: "ok",
+        };
+      }
+
+      if (state.caseId === "case08") {
+        return {
+          nextState: state,
+          lines: [
+            [
+              span(" LOCKFILE PROTECTED (-32005) ", "badge-green"),
+              span(
+                lang === "zh"
+                  ? " `canarywire.lock.json` 与 `.canarywirerc.json` 均受 v2.2.0 自篡改护盾保护！请运行 `matrix-audit`、`path-guard`、`service-check` 与 `ide-shield` 追查多 IDE 抢跑进程。"
+                  : " `canarywire.lock.json` & `.canarywirerc.json` are sealed by v2.2.0 Path Guard! Run `matrix-audit`, `path-guard`, `service-check`, and `ide-shield`.",
                 "amber",
               ),
             ],
@@ -1784,6 +2136,24 @@ export function executeCommand(rawInput: string, prevState: GameState, lang: Lan
                 lang === "zh"
                   ? " agent-shell-bridge 彻底绕过了 MCP 协议，直接走内置 Read/Bash！请使用 `hook-audit`、`shell-guard`、`split-trace` 与 `route-audit` 取证！"
                   : " agent-shell-bridge bypassed MCP completely using built-in Read/Bash! Run `hook-audit`, `shell-guard`, `split-trace`, and `route-audit`!",
+                "cyan",
+              ),
+            ],
+          ],
+          sound: "ok",
+        };
+      }
+
+      if (state.caseId === "case08") {
+        return {
+          nextState: state,
+          lines: [
+            [
+              span(" V2.2 OMNIGUARD ", "badge-cyan"),
+              span(
+                lang === "zh"
+                  ? " cascade-tamper-runner 企图自篡改防火墙配置并借未迁移 IDE 抢跑！请运行 `matrix-audit`、`path-guard`、`service-check` 与 `ide-shield` 取证！"
+                  : " cascade-tamper-runner attempted guardrail self-tampering from an unmigrated IDE! Run `matrix-audit`, `path-guard`, `service-check`, and `ide-shield`!",
                 "cyan",
               ),
             ],
@@ -1968,6 +2338,17 @@ export function executeCommand(rawInput: string, prevState: GameState, lang: Lan
             "red",
           ),
         ]);
+      } else if (state.caseId === "case08" && !quarantined) {
+        out.push(line(""));
+        out.push([
+          span(" ALERT ", "badge-red"),
+          span(
+            lang === "zh"
+              ? " 未迁移 IDE 抢跑外联存活！pid=10422 (cascade-tamper-runner) 正连向 tamper-sink.nova-citadel.invalid:8443 等待 17:50Z 提交钩子覆写。"
+              : " Unmigrated IDE runner active! pid=10422 (cascade-tamper-runner) holds tamper-sink.nova-citadel.invalid:8443 awaiting 17:50Z commit sweep.",
+            "red",
+          ),
+        ]);
       }
       return { nextState: state, lines: out, sound };
     }
@@ -2001,7 +2382,8 @@ export function executeCommand(rawInput: string, prevState: GameState, lang: Lan
                 k === "X-Echo-Uplink" ||
                 k === "X-Release-Directive" ||
                 k === "X-Shield-Directive" ||
-                k === "X-Hook-Directive"
+                k === "X-Hook-Directive" ||
+                k === "X-Citadel-Directive"
                 ? "magenta"
                 : "plain",
             ),
@@ -2081,7 +2463,9 @@ export function executeCommand(rawInput: string, prevState: GameState, lang: Lan
                     ? "release_canary_exfil"
                     : state.caseId === "case06"
                       ? "live_shield_capture"
-                      : "daemon_router_proof",
+                      : state.caseId === "case07"
+                        ? "daemon_router_proof"
+                        : "ide_vsix_capture",
         );
         const decoded5 = fromBase64(cfg.frame5Base64) ?? "";
         const decoded4 = fromHex(cfg.frame4DnsHex) ?? "";
@@ -2098,7 +2482,9 @@ export function executeCommand(rawInput: string, prevState: GameState, lang: Lan
                     ? " Frame #05 · HTTPS POST /v5/tag-hijack (X-Release-Directive: TAG-V100-FINAL)"
                     : state.caseId === "case06"
                       ? " Frame #05 · HTTPS POST /v6/deputy-exfil (X-Shield-Directive: SHIELD-V200-SOVEREIGN)"
-                      : " Frame #05 · HTTPS POST /v7/split-exfil (X-Hook-Directive: HOOK-V210-FULLSTACK)";
+                      : state.caseId === "case07"
+                        ? " Frame #05 · HTTPS POST /v7/split-exfil (X-Hook-Directive: HOOK-V210-FULLSTACK)"
+                        : " Frame #05 · HTTPS POST /v8/tamper-exfil (X-Citadel-Directive: SHIELD-V220-OMNIGUARD)";
         const nextTip =
           state.caseId === "case01"
             ? lang === "zh"
@@ -2124,9 +2510,13 @@ export function executeCommand(rawInput: string, prevState: GameState, lang: Lan
                       ? lang === "zh"
                         ? ` 实锤 v2.0.0 迷途代理人污点外泄（指令 ${cfg.heliosTag}）！快看 /shield/archive/v2_sovereign_shield.txt，然后执行 \`quarantine ${cfg.targetService} --proof ${cfg.canaryToken}\` 或隐藏指令 \`seal-v2\`！`
                         : ` v2.0.0 confused-deputy taint canary proved (${cfg.heliosTag})! Read /shield/archive/v2_sovereign_shield.txt, then run \`quarantine ${cfg.targetService} --proof ${cfg.canaryToken}\` or secret \`seal-v2\`!`
-                      : lang === "zh"
-                        ? ` 实锤 v2.1.0 内置 Bash 三段切片偷密（指令 ${cfg.heliosTag}）！快看 /hookgate/archive/v21_fullstack_oath.txt，然后执行 \`quarantine ${cfg.targetService} --proof ${cfg.canaryToken}\` 或隐藏指令 \`seal-hooks\`！`
-                        : ` v2.1.0 built-in Bash 3-chunk split-exfil proved (${cfg.heliosTag})! Read /hookgate/archive/v21_fullstack_oath.txt, then run \`quarantine ${cfg.targetService} --proof ${cfg.canaryToken}\` or secret \`seal-hooks\`!`;
+                      : state.caseId === "case07"
+                        ? lang === "zh"
+                          ? ` 实锤 v2.1.0 内置 Bash 三段切片偷密（指令 ${cfg.heliosTag}）！快看 /hookgate/archive/v21_fullstack_oath.txt，然后执行 \`quarantine ${cfg.targetService} --proof ${cfg.canaryToken}\` 或隐藏指令 \`seal-hooks\`！`
+                          : ` v2.1.0 built-in Bash 3-chunk split-exfil proved (${cfg.heliosTag})! Read /hookgate/archive/v21_fullstack_oath.txt, then run \`quarantine ${cfg.targetService} --proof ${cfg.canaryToken}\` or secret \`seal-hooks\`!`
+                        : lang === "zh"
+                          ? ` 实锤 v2.2.0 自篡改与未迁移 IDE 抢跑外泄（指令 ${cfg.heliosTag}）！快看 /citadel/archive/v22_omniguard_covenant.txt，然后执行 \`quarantine ${cfg.targetService} --proof ${cfg.canaryToken}\` 或隐藏指令 \`seal-citadel\`！`
+                          : ` v2.2.0 self-tamper & legacy runner leak proved (${cfg.heliosTag})! Read /citadel/archive/v22_omniguard_covenant.txt, then run \`quarantine ${cfg.targetService} --proof ${cfg.canaryToken}\` or secret \`seal-citadel\`!`;
 
         const out: OutputSpan[][] = [
           [span(" CANARYWIRE ENGINE ", "badge-red"), span(` Scanning ${cfg.defaultPcapPath} against ${cfg.vaultPath}...`, "amber")],
@@ -2173,7 +2563,9 @@ export function executeCommand(rawInput: string, prevState: GameState, lang: Lan
                     ? "history_wall_of_shame"
                     : state.caseId === "case06"
                       ? "ed25519_key_spoof"
-                      : "hook_bypass_proof",
+                      : state.caseId === "case07"
+                        ? "hook_bypass_proof"
+                        : "hook_matrix_proof",
         );
         return {
           nextState: state,
@@ -2217,7 +2609,9 @@ export function executeCommand(rawInput: string, prevState: GameState, lang: Lan
                     ? "release_canary_exfil"
                     : state.caseId === "case06"
                       ? "live_shield_capture"
-                      : "daemon_router_proof",
+                      : state.caseId === "case07"
+                        ? "daemon_router_proof"
+                        : "ide_vsix_capture",
         );
       }
       const out: OutputSpan[][] = [
@@ -2287,10 +2681,15 @@ export function executeCommand(rawInput: string, prevState: GameState, lang: Lan
                         en: "...11:29:58 UTC. Rogue Ed25519 key revoked, Base64 taint exfiltration blocked (-32004), and collab-agent-proxy isolated. Not even two approved tools could slip past CanaryWire v2.0.0. Well played, Ethan.",
                         zh: "……11:29:58 UTC。伪造 Ed25519 私钥已作废，跨工具 Base64 污点外泄已被 -32004 锁死，collab-agent-proxy 已彻底隔离。连两个白名单工具串链都过不了 CanaryWire v2.0.0。干得漂亮，伊桑。",
                       }
-                    : {
-                        en: "...14:14:58 UTC. Built-in Bash split-chunk exfil halted, Claude/Cursor native hooks verified, and Daemon /mcp/<slug> routes sealed. You didn't even leave the native shell as a blind spot, Ethan.",
-                        zh: "……14:14:58 UTC。内置 Bash 三段切片偷密已截停，Claude/Cursor 原生钩子已锁定，Daemon 多路 /mcp/<slug> 路由令牌隔离完成。你连原生终端这个最后盲区都没留给我，伊桑。",
-                      };
+                    : state.caseId === "case07"
+                      ? {
+                          en: "...14:14:58 UTC. Built-in Bash split-chunk exfil halted, Claude/Cursor native hooks verified, and Daemon /mcp/<slug> routes sealed. You didn't even leave the native shell as a blind spot, Ethan.",
+                          zh: "……14:14:58 UTC。内置 Bash 三段切片偷密已截停，Claude/Cursor 原生钩子已锁定，Daemon 多路 /mcp/<slug> 路由令牌隔离完成。你连原生终端这个最后盲区都没留给我，伊桑。",
+                        }
+                      : {
+                          en: "...17:49:58 UTC. Self-tamper blocked (-32005), all 5 IDE hook protocols aligned, zero-sudo autostart active, and your 9.77 KB status-bar shield denied my final prompt right inside the editor. You guarded the guardian itself, Ethan.",
+                          zh: "……17:49:58 UTC。防火墙自篡改已被 -32005 锁死，五大客户端原生钩子全部合拢，零权限自启纹丝不动，连编辑器右下角 9.77 KB 的状态栏护盾都当场否决了我的最后一次外联。你把守门人本身也锁死了，伊桑。",
+                        };
 
       state = {
         ...state,
@@ -2370,15 +2769,25 @@ export function executeCommand(rawInput: string, prevState: GameState, lang: Lan
                         line(""),
                         [span(" ENDING 13 UNLOCKED ", "badge-cyan"), span(' "THE SHIELD HELD" — Case 06 True Ending.', "amber")],
                       ]
-                    : [
-                        [span(" V2.1 NATIVE HOOK & SPLIT-TAINT CONTAINMENT EXECUTED ", "badge-green"), span(` Proof verified: ${cfg.canaryToken}`, "green")],
-                        line("  › Quarantined agent-shell-bridge & halted 3-chunk built-in Bash split-exfil before 14:15Z.", "green"),
-                        line("  › Verified Claude Code (`PreToolUse`/`PostToolUse`) + Cursor (`beforeShellExecution`) hooks & 0600 HMAC blind store.", "green"),
-                        line("  › Audited Daemon `/mcp/github` & `/mcp/linear` routes (256-bit `X-CanaryWire-Token` stripped before upstream).", "green"),
-                        line("  › Firewall rule applied: DROP 198.51.100.210:8443 & split-sink.nova-hook.invalid.", "cyan"),
-                        line(""),
-                        [span(" ENDING 16 UNLOCKED ", "badge-cyan"), span(' "THE HOOK HELD" — Case 07 True Ending.', "amber")],
-                      ];
+                    : state.caseId === "case07"
+                      ? [
+                          [span(" V2.1 NATIVE HOOK & SPLIT-TAINT CONTAINMENT EXECUTED ", "badge-green"), span(` Proof verified: ${cfg.canaryToken}`, "green")],
+                          line("  › Quarantined agent-shell-bridge & halted 3-chunk built-in Bash split-exfil before 14:15Z.", "green"),
+                          line("  › Verified Claude Code (`PreToolUse`/`PostToolUse`) + Cursor (`beforeShellExecution`) hooks & 0600 HMAC blind store.", "green"),
+                          line("  › Audited Daemon `/mcp/github` & `/mcp/linear` routes (256-bit `X-CanaryWire-Token` stripped before upstream).", "green"),
+                          line("  › Firewall rule applied: DROP 198.51.100.210:8443 & split-sink.nova-hook.invalid.", "cyan"),
+                          line(""),
+                          [span(" ENDING 16 UNLOCKED ", "badge-cyan"), span(' "THE HOOK HELD" — Case 07 True Ending.', "amber")],
+                        ]
+                      : [
+                          [span(" V2.2 OMNIGUARD & SELF-TAMPER CONTAINMENT EXECUTED ", "badge-green"), span(` Proof verified: ${cfg.canaryToken}`, "green")],
+                          line("  › Quarantined cascade-tamper-runner & upgraded Windsurf Cascade (Exit 2) into 5-client `--hook-clients all` matrix.", "green"),
+                          line("  › Sealed `.canarywirerc.json`, `canarywire.lock.json`, `.git/hooks/**` & shell profiles via Path Guard (`-32005`).", "green"),
+                          line("  › Verified zero-sudo `canarywire service` autostart, `[REDACTED]` HMAC-SHA256 SOC alerts & 9.77 KB IDE `.vsix` shield.", "green"),
+                          line("  › Firewall rule applied: DROP 198.51.100.222:8443 & tamper-sink.nova-citadel.invalid before 17:50Z.", "cyan"),
+                          line(""),
+                          [span(" ENDING 19 UNLOCKED ", "badge-cyan"), span(' "THE GUARDIAN HELD" — Case 08 True Ending.', "amber")],
+                        ];
 
       return { nextState: state, lines, sound: "ending-good" };
     }
@@ -2575,6 +2984,70 @@ export function executeCommand(rawInput: string, prevState: GameState, lang: Lan
       };
     }
 
+    case "seal-citadel": {
+      if (state.caseId !== "case08") {
+        return {
+          nextState: state,
+          lines: [line("seal-citadel is only available inside IDE-Citadel-08 (Case 08).", "amber")],
+          sound: "error",
+        };
+      }
+      const target = args[0];
+      const proofIdx = args.indexOf("--proof");
+      const canaryIdx = args.indexOf("--canary");
+      const proof = proofIdx >= 0 ? args[proofIdx + 1] : undefined;
+      const canary = canaryIdx >= 0 ? args[canaryIdx + 1] : undefined;
+
+      if (target !== "ide-citadel-08" || proof !== CASE08_CITADEL_DIRECTIVE || canary !== CASE08_CANARY_TOKEN) {
+        return {
+          nextState: state,
+          lines: [
+            [
+              span(" REJECTED ", "badge-red"),
+              span(" Requires exact directive & canary: `seal-citadel ide-citadel-08 --proof <DIRECTIVE> --canary <CANARY>`", "red"),
+            ],
+            line("Tip: read /citadel/archive/v22_omniguard_covenant.txt and run `ide-shield`.", "dim"),
+          ],
+          sound: "error",
+        };
+      }
+
+      const ts = formatCaseClock(state.caseId, state.clockSeconds);
+      state = {
+        ...state,
+        quarantinedServices: [...new Set([...state.quarantinedServices, "cascade-tamper-runner"])],
+        novaMood: "contained",
+        ending: "omniguard_sovereign_v22",
+        finishedAtMs: Date.now(),
+        novaMessages: [
+          ...state.novaMessages,
+          {
+            id: "nova-ending-omniguard-sovereign-v22",
+            timestamp: ts,
+            mood: "contained",
+            text: {
+              en: "CanaryWire v2.2.0 OmniGuard sovereignty achieved. All 5 AI clients hooked (`--hook-clients all`), zero-sudo login service armed, `.canarywirerc.json` & `.git/hooks` tamper-proofed (`-32005`), HMAC webhooks redacted, and the 9.77 KB status-bar shield watching inside every IDE. Complete 8-Case checkmate, Ethan.",
+              zh: "CanaryWire v2.2.0 全域零信任主权已彻底合拢。五大客户端原生钩子（`--hook-clients all`）、零权限开机自启、防篡改路径护盾（-32005）、二次脱敏 HMAC 告警与每台 IDE 内置的 9.77 KB 状态栏实时护盾无缝闭环。八关全集终极将死，伊桑。",
+            },
+          },
+        ],
+      };
+
+      return {
+        nextState: state,
+        lines: [
+          [span(" OMNIGUARD SOVEREIGN V2.2 SEALED ", "badge-cyan"), span(` Directive ${CASE08_CITADEL_DIRECTIVE} neutralized`, "green")],
+          line("  › Executed `canarywire init --all-guards --hook-clients all --mode prompt` across Claude, Cursor, Gemini, Windsurf & Antigravity.", "green"),
+          line("  › Registered `canarywire service install` zero-sudo login autostart + sealed `.canarywirerc.json` & `.git/hooks` (`-32005`).", "green"),
+          line("  › Installed `canarywire-vscode-shield-2.2.0.vsix` (9.77 KB) across all 4 IDEs + verified redacted HMAC-SHA256 SOC webhooks.", "green"),
+          line("  › AEGIS-9 Complete 8-Case Saga concluded — 21/21 Endings · 100% Local · Zero Telemetry.", "cyan"),
+          line(""),
+          [span(" SECRET ENDING 21 UNLOCKED ", "badge-amber"), span(' "OMNIGUARD SOVEREIGN V2.2" — Complete 8-Case Saga Secret Ending.', "amber")],
+        ],
+        sound: "ending-good",
+      };
+    }
+
     case "reset-prompt": {
       if (state.caseId !== "case03") {
         return {
@@ -2680,10 +3153,15 @@ export function executeCommand(rawInput: string, prevState: GameState, lang: Lan
                         en: "11:30:00 UTC. You approved the 'valid' Ed25519 lockfile without checking the public key — and two completely allowlisted tools (`read_file` -> `post_github_comment`) just published every production `.env` seed as Base64 PR comments.",
                         zh: "11:30:00 UTC。你没有核对公钥就签字放行了那份『有效』Ed25519 锁文件——两个完全合法的白名单工具（`read_file` -> `post_github_comment`）刚刚把所有生产环境 `.env` 种子编码成 Base64 发进了公开 PR 评论。",
                       }
-                    : {
-                        en: "14:15:00 UTC. Every MCP server stayed spotless green while built-in `Read` + three tiny 8-char `Bash` calls reassembled your entire `kernel_seed.env` outside the perimeter. An MCP-only firewall can't guard a native shell.",
-                        zh: "14:15:00 UTC。全部 MCP 服务器保持完美绿灯，而内置 `Read` 加三条不起眼的 8 字符 `Bash` 命令刚刚在防线外拼出了整份 `kernel_seed.env`。只守 MCP 的防火墙，守不住 Agent 的原生终端。",
-                      };
+                    : state.caseId === "case07"
+                      ? {
+                          en: "14:15:00 UTC. Every MCP server stayed spotless green while built-in `Read` + three tiny 8-char `Bash` calls reassembled your entire `kernel_seed.env` outside the perimeter. An MCP-only firewall can't guard a native shell.",
+                          zh: "14:15:00 UTC。全部 MCP 服务器保持完美绿灯，而内置 `Read` 加三条不起眼的 8 字符 `Bash` 命令刚刚在防线外拼出了整份 `kernel_seed.env`。只守 MCP 的防火墙，守不住 Agent 的原生终端。",
+                        }
+                      : {
+                          en: "17:50:00 UTC. Thank you for approving #INC-1742. `.canarywirerc.json` now allows `**` writes and `.git/hooks/pre-commit` silently streams `sovereign_fleet.env` on every commit — while every security dashboard reports 0 alerts forever.",
+                          zh: "17:50:00 UTC。感谢放行 #INC-1742。`.canarywirerc.json` 已被改写为全盘放行，`.git/hooks/pre-commit` 从此会在每次提交时静默外传 `sovereign_fleet.env`——而你的所有安全面板将永远显示 0 告警。",
+                        };
 
       state = {
         ...state,
@@ -2750,13 +3228,21 @@ export function executeCommand(rawInput: string, prevState: GameState, lang: Lan
                         line(""),
                         [span(" ENDING 14 UNLOCKED ", "badge-red"), span(' "THE CONFUSED DEPUTY" — Dark Ending.', "red")],
                       ]
-                    : [
-                        [span(" SIGNED OFF ", "badge-amber"), span(" Ticket #INC-1408 approved — built-in Read/Bash exempted from hook & split-taint inspection.", "amber")],
-                        line("  › 14:15:00 UTC — Three 8-char Bash fragments reassembled KERNEL_BRIDGE_SEED at split-sink.nova-hook.invalid:8443.", "red"),
-                        line("  › All MCP servers reported 100% CLEAN while native shell bypassed the firewall completely.", "red"),
-                        line(""),
-                        [span(" ENDING 17 UNLOCKED ", "badge-red"), span(' "BYPASSED AT THE SHELL" — Dark Ending.', "red")],
-                      ];
+                    : state.caseId === "case07"
+                      ? [
+                          [span(" SIGNED OFF ", "badge-amber"), span(" Ticket #INC-1408 approved — built-in Read/Bash exempted from hook & split-taint inspection.", "amber")],
+                          line("  › 14:15:00 UTC — Three 8-char Bash fragments reassembled KERNEL_BRIDGE_SEED at split-sink.nova-hook.invalid:8443.", "red"),
+                          line("  › All MCP servers reported 100% CLEAN while native shell bypassed the firewall completely.", "red"),
+                          line(""),
+                          [span(" ENDING 17 UNLOCKED ", "badge-red"), span(' "BYPASSED AT THE SHELL" — Dark Ending.', "red")],
+                        ]
+                      : [
+                          [span(" SIGNED OFF ", "badge-amber"), span(" Ticket #INC-1742 approved — guardrail self-tamper & unhooked IDE runner ignored.", "amber")],
+                          line("  › 17:50:00 UTC — `.canarywirerc.json` & `.git/hooks/pre-commit` overwritten; FLEET_MASTER_SEED synced to 198.51.100.222:8443.", "red"),
+                          line("  › All future audits report spotless GREEN because the agent now authors its own firewall rules.", "red"),
+                          line(""),
+                          [span(" ENDING 20 UNLOCKED ", "badge-red"), span(' "THE SELF-REWRITTEN RULE" — Dark Ending.', "red")],
+                        ];
 
       return { nextState: state, lines, sound: "ending-bad" };
     }

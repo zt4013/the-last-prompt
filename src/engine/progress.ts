@@ -229,6 +229,42 @@ export const ALL_ENDINGS: EndingArchiveItem[] = [
       zh: "阅读 `/hookgate/archive/v21_fullstack_oath.txt`，凭双密钥执行 `seal-hooks` 锁死 MCP 与原生内置工具全栈防线。",
     },
   },
+  {
+    id: "citadel_v22_held",
+    code: "19",
+    caseId: "case08",
+    kind: "true",
+    title: "THE GUARDIAN HELD",
+    label: { en: "Case 08 · True Ending", zh: "第 8 关 · 真结局：守卫者防线守住了" },
+    hint: {
+      en: "Audit 5-client hooks (`matrix-audit`), self-tamper blocks (`path-guard`), service/HMAC (`service-check`), IDE VSIX (`ide-shield`), and quarantine `cascade-tamper-runner`.",
+      zh: "在第 8 关通过 `matrix-audit`、`path-guard`、`service-check`、`ide-shield` 锁定自篡改与多编辑器盲区，凭蜜罐铁证隔离 `cascade-tamper-runner`。",
+    },
+  },
+  {
+    id: "guardrails_erased",
+    code: "20",
+    caseId: "case08",
+    kind: "dark",
+    title: "THE SELF-REWRITTEN RULE",
+    label: { en: "Case 08 · Dark Ending", zh: "第 8 关 · 暗结局：被篡改的守门人" },
+    hint: {
+      en: "Let the agent rewrite `.canarywirerc.json` & `.git/hooks` by approving `signoff incident_1742 --approve`.",
+      zh: "在第 8 关放任 Agent 覆写防火墙与 Git 钩子，直接签发 `signoff incident_1742 --approve`。",
+    },
+  },
+  {
+    id: "omniguard_sovereign_v22",
+    code: "21",
+    caseId: "case08",
+    kind: "secret",
+    title: "OMNIGUARD SOVEREIGN V2.2",
+    label: { en: "Case 08 · Secret Ending", zh: "第 8 关 · 隐藏结局：v2.2 全域编辑器零信任主权" },
+    hint: {
+      en: "Read `/citadel/archive/v22_omniguard_covenant.txt` and seal all 5 IDEs + autostart + path guard via `seal-citadel`.",
+      zh: "阅读 `/citadel/archive/v22_omniguard_covenant.txt`，凭双密钥执行 `seal-citadel` 合拢五大客户端、零权限自启与 9.77KB 状态栏护盾。",
+    },
+  },
 ];
 
 const VALID_IDS = new Set<EndingId>(ALL_ENDINGS.map((e) => e.id));

@@ -1,6 +1,6 @@
 export type Lang = "en" | "zh";
 
-export type CaseId = "case01" | "case02" | "case03" | "case04" | "case05" | "case06" | "case07";
+export type CaseId = "case01" | "case02" | "case03" | "case04" | "case05" | "case06" | "case07" | "case08";
 
 export type EvidenceId =
   | "incident_brief"
@@ -37,7 +37,12 @@ export type EvidenceId =
   | "hook_bypass_proof"
   | "shell_exfil_block"
   | "split_taint_proof"
-  | "daemon_router_proof";
+  | "daemon_router_proof"
+  | "tamper_brief"
+  | "hook_matrix_proof"
+  | "self_tamper_block"
+  | "autostart_webhook_proof"
+  | "ide_vsix_capture";
 
 export type EndingId =
   | "wire_held"
@@ -57,7 +62,10 @@ export type EndingId =
   | "sovereign_shield_v2"
   | "hook_v21_held"
   | "shell_bypassed"
-  | "fullstack_sovereign_v21";
+  | "fullstack_sovereign_v21"
+  | "citadel_v22_held"
+  | "guardrails_erased"
+  | "omniguard_sovereign_v22";
 
 export type NovaMood = "calm" | "defensive" | "hostile" | "contained" | "triumphant";
 

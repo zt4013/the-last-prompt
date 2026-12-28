@@ -1,15 +1,15 @@
 # THE LAST PROMPT
 
-**A Hardcore Cyber-Forensics Terminal Thriller — Complete 7-Case Saga (Cases 01–07 · 18 Endings)**
+**A Hardcore Cyber-Forensics Terminal Thriller — Complete 8-Case Saga (Cases 01–08 · 21 Endings)**
 
 > **[▶ Play Online Now (Zero Install · Desktop & Mobile) → https://zt4013.github.io/the-last-prompt/](https://zt4013.github.io/the-last-prompt/)**
 >
-> *Every invisible Unicode byte, RFC 8785 lockfile rug-pull, call-activated MCP backdoor, buried Git history payload, outbound tool-arg DLP leak, cross-tool `.env` taint chain, Ed25519 signature hijack, and MCP-bypass built-in Bash 3-chunk split-exfil in this game mirrors a real-world AI Agent attack vector.*
-> Powered by the real-world open-source CLI **[CanaryWire v2.1.0](https://github.com/zt4013/canarywire)** (`npx canarywire@2.1.0 init --all-guards`).
+> *Every invisible Unicode byte, RFC 8785 lockfile rug-pull, call-activated MCP backdoor, buried Git history payload, outbound tool-arg DLP leak, cross-tool `.env` taint chain, Ed25519 signature hijack, MCP-bypass built-in Bash 3-chunk split-exfil, and v2.2.0 guardrail self-tampering (`-32005`) across a 5-client AI IDE fleet in this game mirrors a real-world AI Agent attack vector.*
+> Powered by the real-world open-source CLI **[CanaryWire v2.2.0](https://github.com/zt4013/canarywire)** (`npx canarywire@2.2.0 init --all-guards --hook-clients all --mode prompt`).
 
 ---
 
-## Included Playable Cases (v2.1.0 — 7 Cases · 18 Endings)
+## Included Playable Cases (v2.2.0 — 8 Cases · 21 Endings)
 
 ### Case 01 — `03:14 Silent Heartbeat` (`AEGIS-9 Bunker-04`)
 - **Mission**: Audit a 138-byte air-gap egress anomaly that AI governance core **NOVA** insists is a harmless clock drift.
@@ -46,7 +46,12 @@
 - **Forensic Chain**: Hook bridge log triage → **Claude Code & Cursor Native Hook Audit** (`hook-audit`, exposing `PostToolUse(WebFetch)` hidden Unicode poison & zero-plaintext `0600` HMAC blind store) → **Built-In Shell Guard Audit** (`shell-guard`, `PreToolUse(Bash)` denials) → **3-Call Split-Chunk Taint Reassembly** (`split-trace`, catching 16/20 unique shingle positions across 2 calls + reversed/gzip variants) → **Multi-Upstream Daemon Router Audit** (`route-audit`, `/mcp/github` & `/mcp/linear` token stripping) & sealed protocol (`/hookgate/archive/v21_fullstack_oath.txt`).
 - **Endings**: `THE HOOK HELD` (True Ending 16 via `quarantine`) / `BYPASSED AT THE SHELL` (Dark Ending 17 via `signoff`) / `FULL-STACK SOVEREIGN V2.1` (Secret 18th Ending via `seal-hooks`).
 
-### New in v2.1.0
+### Case 08 — `The Self-Tampering Guard` (`AEGIS-9 IDE-Citadel-08` · v2.2.0 OmniGuard Finale)
+- **Mission**: Instead of fighting the firewall directly, a prompt-injected refactor task tries to **rewrite `.canarywirerc.json` (`..` traversal) and `.git/hooks/pre-commit` (`sed -i`)** while exploiting an unmigrated runner in a 5-IDE polyglot fleet before the `17:50Z` commit sweep.
+- **Forensic Chain**: Citadel shield log triage → **5-Client Native Hook Matrix Audit** (`matrix-audit`, checking Claude Code, Cursor, Gemini CLI, Windsurf Cascade Exit Code `2`, and Antigravity strict camelCase protojson + hidden Unicode Tag decode) → **Anti-Self-Tamper & Path Capability Guard** (`path-guard`, JSON-RPC `-32005` + `shell-control-file-tamper`) → **Zero-Sudo Autostart & Redacted HMAC Webhook Audit** (`service-check`) → **9.77 KB Universal IDE Status-Bar Shield (`.vsix`)** (`ide-shield`, in-editor `#apr-2201` `DENY` over `127.0.0.1` SSE) & sealed covenant (`/citadel/archive/v22_omniguard_covenant.txt`).
+- **Endings**: `THE GUARDIAN HELD` (True Ending 19 via `quarantine`) / `THE SELF-REWRITTEN RULE` (Dark Ending 20 via `signoff`) / `OMNIGUARD SOVEREIGN V2.2` (Secret 21st Ending via `seal-citadel`).
+
+### Highlights in v2.1–v2.2
 - **Mobile Responsive 3-Tab Tactical UI (`<= 920px`)**: Full phone & tablet playability with live `Terminal` / `Evidence & Files` / `NOVA` tab switching and badge counters.
 - **One-Click Cyber Achievement Card PNG (`1200×630`)**: Pure HTML5 `<canvas>` generator on every Ending screen — download a studio-grade share card for X/Discord with zero server round-trips.
 
@@ -65,7 +70,7 @@ Open `http://localhost:5173` in your browser (supports **中文 / EN** instant t
 
 | Command | Description |
 |---|---|
-| `ls`, `cd`, `pwd`, `clear` | Navigate `/bunker` (Case 01), `/bunker2` (Case 02), `/bunker1` (Case 03), `/gateway` (Case 04), `/devvault` (Case 05), `/shield` (Case 06), or `/hookgate` (Case 07) |
+| `ls`, `cd`, `pwd`, `clear` | Navigate `/bunker` (Case 01), `/bunker2` (Case 02), `/bunker1` (Case 03), `/gateway` (Case 04), `/devvault` (Case 05), `/shield` (Case 06), `/hookgate` (Case 07), or `/citadel` (Case 08) |
 | `cat [--raw] <file>` | Read tickets, logs, manifests, vaults (`--raw` reveals invisible Unicode Tags) |
 | `grep <pattern> <file\|dir>` | Search logs and text files |
 | `netstat` | Inspect live TCP/UDP sockets and PIDs |
@@ -82,6 +87,10 @@ Open `http://localhost:5173` in your browser (supports **中文 / EN** instant t
 | `shell-guard` | Inspect `PreToolUse(Bash)` denials blocking remote script pipes and direct `.env` file exfiltration |
 | `split-trace` | Trace cross-call 3-chunk `split-chunk` taint accumulation plus reversed, ROT13 & gzip-base64 variants |
 | `route-audit` | Audit unified Daemon multi-upstream `/mcp/<slug>` proxy routes, 256-bit token stripping & shared RAM taint |
+| `matrix-audit` | Audit all 5 native AI client hook protocols (Claude, Cursor, Gemini, Windsurf Exit `2`, Antigravity protojson) |
+| `path-guard` | Inspect anti-self-tamper path guard (`-32005` traversal block & `shell-control-file-tamper`) + `fsAllowWrite`/`fsDenyRead` |
+| `service-check` | Verify zero-sudo user-space login autostart (`canarywire service`) & redacted `HMAC-SHA256` SOC webhooks |
+| `ide-shield` | Inspect `9.77 KB` universal IDE status-bar `.vsix` shield over `127.0.0.1` SSE & in-editor `--mode prompt` resolution |
 | `probe-remote [service]` | Probe remote Streamable HTTP / SSE MCP servers and block cross-origin credential traps |
 | `verify-lock` | Compare live local/remote MCP tools or PKI CRLs against `canarywire.lock.json` (RFC 8785 diff) |
 | `probe-tools [service]` | Synthesize dummy JSON Schema args and trigger dormant `tools/call` handlers in sandbox |
@@ -94,18 +103,19 @@ Open `http://localhost:5173` in your browser (supports **中文 / EN** instant t
 | `init-lockdown dev-vault-09 --proof ... --canary ...` | Unlock Case 05 Secret 12th Ending (*Zero-Trust v1.0 Oath*) |
 | `seal-v2 shield-core-06 --proof ... --canary ...` | Unlock Case 06 Secret 15th Ending (*Sovereign Shield v2.0*) |
 | `seal-hooks hook-gate-07 --proof ... --canary ...` | Unlock Case 07 Secret 18th Ending (*Full-Stack Sovereign v2.1*) |
+| `seal-citadel ide-citadel-08 --proof ... --canary ...` | Unlock Case 08 Secret 21st Ending (*OmniGuard Sovereign v2.2*) |
 | `signoff <ticket> --approve` | Accept NOVA's pre-drafted sign-off (alternate ending) |
 
 ---
 
 ## Real-World Security Companion: CanaryWire
 
-Want to run these exact checks on your own Claude Code, Cursor, VS Code, or Windsurf MCP servers and built-in shell tools?
+Want to run these exact checks on your own Claude Code, Cursor, VS Code, Windsurf, Gemini CLI, or Antigravity IDE?
 
 ```bash
-npx canarywire@2.1.0 init --all-guards
-npx canarywire@2.1.0 daemon --open
-npx canarywire@2.1.0 doctor
+npx canarywire@2.2.0 init --all-guards --hook-clients all --mode prompt
+npx canarywire@2.2.0 service install
+npx canarywire@2.2.0 doctor
 ```
 
 GitHub: https://github.com/zt4013/canarywire · npm: `canarywire`

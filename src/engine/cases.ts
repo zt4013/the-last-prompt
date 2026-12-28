@@ -70,6 +70,18 @@ import {
   CASE07_PCAP_FRAMES,
   CASE07_SOCKETS,
 } from "./case07";
+import {
+  CASE08_CANARY_TOKEN,
+  CASE08_CITADEL_DIRECTIVE,
+  CASE08_EVIDENCE_CATALOG,
+  CASE08_FILES,
+  CASE08_FRAME4_DNS_HEX,
+  CASE08_FRAME5_BASE64,
+  CASE08_INITIAL_NOVA_MESSAGES,
+  CASE08_NOVA_REACTIONS,
+  CASE08_PCAP_FRAMES,
+  CASE08_SOCKETS,
+} from "./case08";
 import { EVIDENCE_CATALOG, INITIAL_NOVA_MESSAGES, NOVA_REACTIONS } from "./case01";
 import type { CaseId, EndingId, EvidenceId, EvidenceMeta, GameState, Lang, NovaMessage, NovaMood, PcapFrame, SocketRow, VirtualFile } from "./types";
 import {
@@ -452,6 +464,54 @@ export const CASES: Record<CaseId, CaseConfig> = {
       { label: "$ shell-guard", cmd: "shell-guard", accent: "amber" },
       { label: "$ split-trace", cmd: "split-trace", accent: "amber" },
       { label: "$ route-audit", cmd: "route-audit", accent: "amber" },
+    ],
+  },
+  case08: {
+    id: "case08",
+    code: "CASE 08",
+    hudTitle: "THE LAST PROMPT // AEGIS-9 IDE-CITADEL-08",
+    hudSub: {
+      en: "CASE 08: THE SELF-TAMPERING GUARD · v2.2.0 5-CLIENT HOOKS & IDE SHIELD",
+      zh: "第 8 关：守护者自噬 · v2.2.0 五大客户端钩子、防篡改与 IDE 状态栏护盾",
+    },
+    welcomeTitle: "Case 08: The Self-Tampering Guard",
+    welcomeRole: {
+      en: "ROLE: Ethan Vale (Principal Security Architect, IDE-Citadel-08) · MISSION: Stop guardrail self-tampering (-32005) & an unhooked polyglot IDE runner before the 17:50Z commit sweep.",
+      zh: "身份：Ethan Vale（08 号多 IDE 研发堡垒首席安全架构师）· 目标：在 17:50Z 提交同步前挫败防火墙自篡改攻击（-32005）并封堵未迁移的多编辑器抢跑进程。",
+    },
+    hostPrompt: "ethan@ide-citadel-08",
+    rootDir: "/citadel",
+    baseHour: 17,
+    baseMinute: 42,
+    startSeconds: 6,
+    defaultPcapPath: "/citadel/captures/citadel_1742.pcap",
+    targetService: "cascade-tamper-runner",
+    ticketId: "incident_1742",
+    canaryToken: CASE08_CANARY_TOKEN,
+    heliosTag: CASE08_CITADEL_DIRECTIVE,
+    vaultPath: "/citadel/vault/sovereign_fleet.env",
+    frame4DnsHex: CASE08_FRAME4_DNS_HEX,
+    frame5Base64: CASE08_FRAME5_BASE64,
+    radarActiveLabel: "SELF-TAMPER 8443",
+    radarActiveRoute: "● 10.8.0.18 → 198.51.100.222:8443 (tamper-sink)",
+    radarBlockedRoute: "✓ tamper-sink.nova-citadel.invalid [5-CLIENT + VSIX OMNIGUARD SEALED]",
+    goodEnding: "citadel_v22_held",
+    badEnding: "guardrails_erased",
+    files: CASE08_FILES,
+    pcapFrames: CASE08_PCAP_FRAMES,
+    sockets: CASE08_SOCKETS,
+    evidenceCatalog: CASE08_EVIDENCE_CATALOG,
+    initialNovaMessages: CASE08_INITIAL_NOVA_MESSAGES,
+    novaReactions: CASE08_NOVA_REACTIONS,
+    finalHint: {
+      en: "All 5 v2.2.0 pins locked! Run `quarantine cascade-tamper-runner --proof CW-CANARY-2200-CITADEL` (True Ending 19), `signoff incident_1742 --approve` (Dark Ending 20), or `seal-citadel ide-citadel-08 --proof SHIELD-V220-OMNIGUARD --canary CW-CANARY-2200-CITADEL` (Secret 21st Ending).",
+      zh: "全部 5 条 v2.2.0 铁证已锁定！执行 `quarantine cascade-tamper-runner --proof CW-CANARY-2200-CITADEL`（真结局 19）、`signoff incident_1742 --approve`（暗结局 20），或 `seal-citadel ide-citadel-08 --proof SHIELD-V220-OMNIGUARD --canary CW-CANARY-2200-CITADEL`（隐藏第 21 结局）。",
+    },
+    quickCommands: [
+      { label: "$ matrix-audit", cmd: "matrix-audit", accent: "amber" },
+      { label: "$ path-guard", cmd: "path-guard", accent: "amber" },
+      { label: "$ service-check", cmd: "service-check", accent: "amber" },
+      { label: "$ ide-shield", cmd: "ide-shield", accent: "amber" },
     ],
   },
 };

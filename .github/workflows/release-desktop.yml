@@ -57,7 +57,7 @@ jobs:
           tagName: v__VERSION__
           releaseName: "THE LAST PROMPT v__VERSION__ — Desktop (Windows + macOS) & Web"
           releaseBody: |
-            Native Tauri v2 desktop installers (~4 MB) for **THE LAST PROMPT v__VERSION__** (Complete 7-Case AEGIS-9 Saga: Cases 01–07, 18 Endings, Mobile 3-Tab UI, Cyber Achievement Card PNG Export & Persistent Endings Archive — powered by CanaryWire v2.1.0).
+            Native Tauri v2 desktop installers (~4 MB) for **THE LAST PROMPT v__VERSION__** (Complete 8-Case AEGIS-9 Saga: Cases 01–08, 21 Endings, Mobile 3-Tab UI, Cyber Achievement Card PNG Export & Persistent Endings Archive — powered by CanaryWire v2.2.0).
 
             - **Windows**: Download the `*-setup.exe` (or `.msi`) installer below.
             - **macOS**: Download the `.dmg` disk image below.

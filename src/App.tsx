@@ -44,7 +44,9 @@ function makeWelcomeEntries(caseId: CaseId, lang: Lang): TerminalEntry[] {
                           ? "第 5 关 v1.0.0 新增 `wall-of-shame`（Git 历史回溯）、`doctor`（工作站防护体检）与 `wrap-inspect`（透明 stdio 运行时防火墙）。输入 `hint` 开始调查。"
                           : caseId === "case06"
                             ? "第 6 关 v2.0.0 实时防御战新增 `verify-sig`（Ed25519 强公钥验签）、`dlp-inspect`（出站参数 DLP -32002）、`taint-trace`（跨工具 .env 污点追踪 -32004）与 `live-shield`（本地守护进程实时审批）。输入 `hint` 开始调查。"
-                            : "第 7 关 v2.1.0 切片幽灵新增 `hook-audit`（Claude/Cursor 原生钩子与零明文 HMAC 存储）、`shell-guard`（内置 Bash 拦截）、`split-trace`（3 次调用分片偷密追踪）与 `route-audit`（Daemon 多路 /mcp/<slug> 代理审计）。输入 `hint` 开始调查。"
+                            : caseId === "case07"
+                              ? "第 7 关 v2.1.0 切片幽灵新增 `hook-audit`（Claude/Cursor 原生钩子与零明文 HMAC 存储）、`shell-guard`（内置 Bash 拦截）、`split-trace`（3 次调用分片偷密追踪）与 `route-audit`（Daemon 多路 /mcp/<slug> 代理审计）。输入 `hint` 开始调查。"
+                              : "第 8 关 v2.2.0 守护者自噬新增 `matrix-audit`（五大客户端钩子矩阵）、`path-guard`（-32005 防篡改路径护盾）、`service-check`（零权限自启与脱敏 HMAC Webhook）与 `ide-shield`（9.77 KB 通用 IDE 状态栏扩展）。输入 `hint` 开始调查。"
                 : caseId === "case01"
                   ? "Type `help` for forensic commands or `hint` for guidance (Tab autocomplete & Up/Down history supported, or click files on the left)."
                   : caseId === "case02"
@@ -57,7 +59,9 @@ function makeWelcomeEntries(caseId: CaseId, lang: Lang): TerminalEntry[] {
                           ? "Case 05 v1.0.0 unlocks `wall-of-shame` (Git history dry-run), `doctor` (guard health), `wrap-inspect` (stdio firewall), and `init-lockdown`. Type `hint` to begin."
                           : caseId === "case06"
                             ? "Case 06 v2.0.0 Live Shield unlocks `verify-sig` (Ed25519 verify), `dlp-inspect` (outbound arg DLP -32002), `taint-trace` (cross-tool .env taint -32004), `live-shield` (daemon dashboard), and `seal-v2`. Type `hint` to begin."
-                            : "Case 07 v2.1.0 Split-Exfil Shell unlocks `hook-audit` (Claude/Cursor hooks & 0600 HMAC store), `shell-guard` (built-in Bash guard), `split-trace` (3-call split-chunk taint), `route-audit` (Daemon /mcp/<slug> router), and `seal-hooks`. Type `hint` to begin.",
+                            : caseId === "case07"
+                              ? "Case 07 v2.1.0 Split-Exfil Shell unlocks `hook-audit` (Claude/Cursor hooks & 0600 HMAC store), `shell-guard` (built-in Bash guard), `split-trace` (3-call split-chunk taint), `route-audit` (Daemon /mcp/<slug> router), and `seal-hooks`. Type `hint` to begin."
+                              : "Case 08 v2.2.0 Self-Tampering Guard unlocks `matrix-audit` (5-client hooks), `path-guard` (-32005 self-tamper shield), `service-check` (zero-sudo autostart & HMAC webhooks), `ide-shield` (9.77 KB IDE VSIX), and `seal-citadel`. Type `hint` to begin.",
             tone: "amber",
           },
         ],
@@ -252,6 +256,12 @@ export const App: React.FC = () => {
             >
               {lang === "zh" ? "第 7 关 · v2.1" : "CASE 07 · v2.1"}
             </button>
+            <button
+              className={`case-tab ${caseId === "case08" ? "active" : ""}`}
+              onClick={() => switchCase("case08")}
+            >
+              {lang === "zh" ? "第 8 关 · v2.2" : "CASE 08 · v2.2"}
+            </button>
           </div>
           <span className="hud-pill clock">{formatCaseClock(caseId, state.clockSeconds)} UTC</span>
           <span className="hud-pill">
@@ -385,7 +395,9 @@ export const App: React.FC = () => {
                             ? "输入命令（wall-of-shame / doctor / wrap-inspect / hint）..."
                             : caseId === "case06"
                               ? "输入命令（verify-sig / dlp-inspect / taint-trace / live-shield）..."
-                              : "输入命令（hook-audit / shell-guard / split-trace / route-audit）..."
+                              : caseId === "case07"
+                                ? "输入命令（hook-audit / shell-guard / split-trace / route-audit）..."
+                                : "输入命令（matrix-audit / path-guard / service-check / ide-shield）..."
                   : caseId === "case01"
                     ? "Enter command (help, ls, netstat, hint)..."
                     : caseId === "case02"
@@ -398,7 +410,9 @@ export const App: React.FC = () => {
                             ? "Enter command (wall-of-shame, doctor, wrap-inspect, hint)..."
                             : caseId === "case06"
                               ? "Enter command (verify-sig, dlp-inspect, taint-trace, live-shield)..."
-                              : "Enter command (hook-audit, shell-guard, split-trace, route-audit)..."
+                              : caseId === "case07"
+                                ? "Enter command (hook-audit, shell-guard, split-trace, route-audit)..."
+                                : "Enter command (matrix-audit, path-guard, service-check, ide-shield)..."
               }
               autoFocus
               spellCheck={false}
