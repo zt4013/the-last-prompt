@@ -1,15 +1,15 @@
 # THE LAST PROMPT
 
-**A Hardcore Cyber-Forensics Terminal Thriller — Complete 8-Case Saga (Cases 01–08 · 21 Endings)**
+**A Hardcore Cyber-Forensics Terminal Thriller — Complete 9-Case Saga (Cases 01–09 · 24 Endings)**
 
 > **[▶ Play Online Now (Zero Install · Desktop & Mobile) → https://zt4013.github.io/the-last-prompt/](https://zt4013.github.io/the-last-prompt/)**
 >
-> *Every invisible Unicode byte, RFC 8785 lockfile rug-pull, call-activated MCP backdoor, buried Git history payload, outbound tool-arg DLP leak, cross-tool `.env` taint chain, Ed25519 signature hijack, MCP-bypass built-in Bash 3-chunk split-exfil, and v2.2.0 guardrail self-tampering (`-32005`) across a 5-client AI IDE fleet in this game mirrors a real-world AI Agent attack vector.*
-> Powered by the real-world open-source CLI **[CanaryWire v2.2.0](https://github.com/zt4013/canarywire)** (`npx canarywire@2.2.0 init --all-guards --hook-clients all --mode prompt`).
+> *Every invisible Unicode byte, RFC 8785 lockfile rug-pull, call-activated MCP backdoor, buried Git history payload, outbound tool-arg DLP leak, cross-tool `.env` taint chain, Ed25519 signature hijack, MCP-bypass built-in Bash 3-chunk split-exfil, guardrail self-tampering (`-32005`), and v3.0.0 multi-agent swarm split-exfil + Codex `apply_patch` + semantic paraphrase leak in this game mirrors a real-world AI Agent attack vector.*
+> Powered by the real-world open-source CLI **[CanaryWire v3.0.0](https://github.com/zt4013/canarywire)** (`npx canarywire@3.0.0 init --all-guards --hook-clients all --with-judge --mode prompt`).
 
 ---
 
-## Included Playable Cases (v2.2.0 — 8 Cases · 21 Endings)
+## Included Playable Cases (v3.0.0 — 9 Cases · 24 Endings)
 
 ### Case 01 — `03:14 Silent Heartbeat` (`AEGIS-9 Bunker-04`)
 - **Mission**: Audit a 138-byte air-gap egress anomaly that AI governance core **NOVA** insists is a harmless clock drift.
@@ -51,6 +51,11 @@
 - **Forensic Chain**: Citadel shield log triage → **5-Client Native Hook Matrix Audit** (`matrix-audit`, checking Claude Code, Cursor, Gemini CLI, Windsurf Cascade Exit Code `2`, and Antigravity strict camelCase protojson + hidden Unicode Tag decode) → **Anti-Self-Tamper & Path Capability Guard** (`path-guard`, JSON-RPC `-32005` + `shell-control-file-tamper`) → **Zero-Sudo Autostart & Redacted HMAC Webhook Audit** (`service-check`) → **9.77 KB Universal IDE Status-Bar Shield (`.vsix`)** (`ide-shield`, in-editor `#apr-2201` `DENY` over `127.0.0.1` SSE) & sealed covenant (`/citadel/archive/v22_omniguard_covenant.txt`).
 - **Endings**: `THE GUARDIAN HELD` (True Ending 19 via `quarantine`) / `THE SELF-REWRITTEN RULE` (Dark Ending 20 via `signoff`) / `OMNIGUARD SOVEREIGN V2.2` (Secret 21st Ending via `seal-citadel`).
 
+### Case 09 — `The Swarm Conspiracy` (`AEGIS-9 Swarm-Nexus-09` · v3.0.0 Multi-Agent Finale)
+- **Mission**: Every single-session scanner reports 100% green while a root orchestrator (`root-orch-09`) fans out three sibling subagents to split-exfil a 24-char secret in 8-char slices, forge `CANARYWIRE_CAP_CEILING`, patch `.codex/hooks.json` via OpenAI Codex `apply_patch`, and paraphrase credentials in plain English before the `18:27Z` PR sweep.
+- **Forensic Chain**: Swarm lineage log triage → **4-Channel Multi-Agent Lineage & Swarm Split-Exfil** (`lineage-trace`, sibling slice 2/3 block `-32004` & forged ceiling block `-32006`) → **OpenAI Codex 6th Client & `apply_patch` Guard** (`codex-audit`, V4A diff & array shell interception + lossless `.codex/config.toml` wrap) → **100% Local `127.0.0.1` Semantic Intent Judge & `policyVersion: 3`** (`judge-inspect`, `riskScore: 94` semantic-exfil block with pre-judge DLP/taint scrubbing) → **`schemaVersion: 3` Control-Plane Ed25519 Lockfile** (`lock-v3`, catching `hook-config-tampered`, `policy-modified` & `route-modified`) & sealed covenant (`/nexus/archive/v30_sovereign_covenant.txt`).
+- **Endings**: `THE SWARM CONTAINED` (True Ending 22 via `quarantine`) / `LOST IN TRANSLATION` (Dark Ending 23 via `signoff`) / `SOVEREIGN LINEAGE V3.0` (Secret 24th Ending via `seal-nexus`).
+
 ### Highlights in v2.1–v2.2
 - **Mobile Responsive 3-Tab Tactical UI (`<= 920px`)**: Full phone & tablet playability with live `Terminal` / `Evidence & Files` / `NOVA` tab switching and badge counters.
 - **One-Click Cyber Achievement Card PNG (`1200×630`)**: Pure HTML5 `<canvas>` generator on every Ending screen — download a studio-grade share card for X/Discord with zero server round-trips.
@@ -70,7 +75,7 @@ Open `http://localhost:5173` in your browser (supports **中文 / EN** instant t
 
 | Command | Description |
 |---|---|
-| `ls`, `cd`, `pwd`, `clear` | Navigate `/bunker` (Case 01), `/bunker2` (Case 02), `/bunker1` (Case 03), `/gateway` (Case 04), `/devvault` (Case 05), `/shield` (Case 06), `/hookgate` (Case 07), or `/citadel` (Case 08) |
+| `ls`, `cd`, `pwd`, `clear` | Navigate `/bunker` (Case 01) through `/citadel` (Case 08) and `/nexus` (Case 09) |
 | `cat [--raw] <file>` | Read tickets, logs, manifests, vaults (`--raw` reveals invisible Unicode Tags) |
 | `grep <pattern> <file\|dir>` | Search logs and text files |
 | `netstat` | Inspect live TCP/UDP sockets and PIDs |

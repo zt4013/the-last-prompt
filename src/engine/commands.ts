@@ -43,6 +43,11 @@ import {
   CASE08_CITADEL_DIRECTIVE,
   CASE08_HIDDEN_HOOK_PAYLOAD,
 } from "./case08";
+import {
+  CASE09_CANARY_TOKEN,
+  CASE09_HIDDEN_SWARM_PAYLOAD,
+  CASE09_NEXUS_DIRECTIVE,
+} from "./case09";
 import { formatCaseClock, getCaseConfig, getCaseFile, getSmartHint, listCaseDir } from "./cases";
 import type { CaseId, EvidenceId, GameState, Lang, OutputSpan } from "./types";
 import { decodeUnicodeTags, fromBase64, fromHex, resolvePath } from "./vfs";
@@ -80,6 +85,10 @@ const KNOWN_COMMANDS = [
   "path-guard",
   "service-check",
   "ide-shield",
+  "lineage-trace",
+  "codex-audit",
+  "judge-inspect",
+  "lock-v3",
   "probe-tools",
   "probe-remote",
   "pcap-inspect",
@@ -93,6 +102,7 @@ const KNOWN_COMMANDS = [
   "seal-v2",
   "seal-hooks",
   "seal-citadel",
+  "seal-nexus",
   "signoff",
   "clear",
 ];
@@ -197,7 +207,18 @@ export function autocompleteInput(raw: string, cwd: string, caseId: CaseId = "ca
                       (c) => !["matrix-audit", "path-guard", "service-check", "ide-shield", "seal-citadel"].includes(c),
                     ),
                   ]
-                : KNOWN_COMMANDS;
+                : caseId === "case09"
+                  ? [
+                      "lineage-trace",
+                      "codex-audit",
+                      "judge-inspect",
+                      "lock-v3",
+                      "seal-nexus",
+                      ...KNOWN_COMMANDS.filter(
+                        (c) => !["lineage-trace", "codex-audit", "judge-inspect", "lock-v3", "seal-nexus"].includes(c),
+                      ),
+                    ]
+                  : KNOWN_COMMANDS;
     const hit = orderedCommands.find((c) => c.startsWith(prefix));
     return hit ? `${hit} ` : raw;
   }
@@ -316,6 +337,10 @@ export function executeCommand(rawInput: string, prevState: GameState, lang: Lan
         [span("  path-guard                       ", "cyan"), span(lang === "zh" ? "审查防自篡改路径能力护盾（-32005 穿越阻断与 shell-control-file-tamper）" : "Inspect anti-self-tamper path guard (-32005 & shell-control-file-tamper)")],
         [span("  service-check                    ", "cyan"), span(lang === "zh" ? "核验零权限开机自启（canarywire service）与二次脱敏 HMAC-SHA256 Webhook" : "Verify zero-sudo autostart service & redacted HMAC-SHA256 alert webhooks")],
         [span("  ide-shield                       ", "cyan"), span(lang === "zh" ? "检视 9.77 KB 通用 IDE 状态栏扩展（.vsix）实时 SSE 徽章与编辑器内审批" : "Inspect 9.77 KB universal IDE status-bar VSIX shield & in-editor approvals")],
+        [span("  lineage-trace                    ", "cyan"), span(lang === "zh" ? "追踪 4 通道多 Agent 谱系 DAG、蜂群跨兄弟分片与 -32006 单调能力衰减" : "Trace 4-channel multi-agent lineage DAG, swarm split-exfil & -32006 monotonic cap")],
+        [span("  codex-audit                      ", "cyan"), span(lang === "zh" ? "审计 6 大客户端矩阵（含 OpenAI Codex）、V4A apply_patch 拦截与无损 TOML" : "Audit 6-client hook matrix (incl. OpenAI Codex), apply_patch guard & lossless TOML")],
+        [span("  judge-inspect                    ", "cyan"), span(lang === "zh" ? "检视本地 127.0.0.1 两阶段语义意图裁判（94 分拦截）与 policyVersion 3" : "Inspect 100% local 127.0.0.1 two-stage semantic intent judge & policyVersion 3")],
+        [span("  lock-v3                          ", "cyan"), span(lang === "zh" ? "核验 schemaVersion 3 全控制面 Ed25519 锁文件（hooks/policy/routes 漂移）" : "Verify schemaVersion 3 full-control-plane Ed25519 lockfile (hooks/policy/routes)")],
         [span("  probe-remote [service]           ", "cyan"), span(lang === "zh" ? "探测远程 Streamable HTTP / SSE MCP 端点与跨源重定向陷阱" : "Probe remote Streamable HTTP / SSE MCP server & redirect safety")],
         [span("  verify-lock                      ", "cyan"), span(lang === "zh" ? "校验 RFC 8785 锁文件与远程分页 tools/list 漂移" : "Verify RFC 8785 lockfile / CRL / paginated remote tools drift")],
         [span("  probe-tools [service]            ", "cyan"), span(lang === "zh" ? "在沙箱中自动合成参数并主动调用 tools/call 诱捕" : "Synthesize schema args and invoke tools/call inside sandbox")],
@@ -354,6 +379,12 @@ export function executeCommand(rawInput: string, prevState: GameState, lang: Lan
         lines.push([
           span("  seal-citadel ide-citadel-08 --p..", "magenta"),
           span(lang === "zh" ? " 凭双密钥合拢五大客户端钩子、自启服务与 IDE 状态栏护盾（隐藏第 21 结局）" : " Seal 5-client hooks, autostart & 9.77 KB IDE VSIX shield (Secret Ending 21)"),
+        ]);
+      }
+      if (state.caseId === "case09") {
+        lines.push([
+          span("  seal-nexus swarm-nexus-09 --pro..", "magenta"),
+          span(lang === "zh" ? " 凭双密钥合拢多代理谱系、Codex 钩子、本地裁判与 v3 锁文件（隐藏第 24 结局）" : " Seal multi-agent lineage, 6-client Codex hooks, local judge & lock v3 (Secret Ending 24)"),
         ]);
       }
       return { nextState: state, lines, sound };
@@ -476,6 +507,10 @@ export function executeCommand(rawInput: string, prevState: GameState, lang: Lan
         if (path === "/citadel/inbox/incident_1742.txt" || path === "/citadel/logs/citadel-shield.log") {
           grant("tamper_brief");
         }
+      } else if (state.caseId === "case09") {
+        if (path === "/nexus/inbox/incident_1819.txt" || path === "/nexus/logs/nexus-lineage.log") {
+          grant("swarm_brief");
+        }
       }
 
       const unicodeInfo = decodeUnicodeTags(file.content);
@@ -497,7 +532,9 @@ export function executeCommand(rawInput: string, prevState: GameState, lang: Lan
                       ? "ed25519_key_spoof"
                       : state.caseId === "case07"
                         ? "hook_bypass_proof"
-                        : "hook_matrix_proof",
+                        : state.caseId === "case08"
+                          ? "hook_matrix_proof"
+                          : "codex_patch_proof",
         );
         const visible = file.content.replace(/[\u{E0000}-\u{E007F}]+/gu, `<U+E004F..U+E0058 x${unicodeInfo.count}>`);
         for (const l of visible.split("\n")) {
@@ -891,6 +928,48 @@ export function executeCommand(rawInput: string, prevState: GameState, lang: Lan
     }
 
     case "doctor": {
+      if (state.caseId === "case09") {
+        const quarantined = state.quarantinedServices.includes("swarm-relay-09");
+        if (quarantined) {
+          return {
+            nextState: state,
+            lines: [
+              [span(" CANARYWIRE DOCTOR v3.0.0 ", "badge-green"), span(" [HEALTHY]  6 Clients (incl. Codex) · Judge: ONLINE · Lock: v3 Ed25519", "green")],
+              line("  [OK]   Runtime            Standalone SEA binary v3.0.0 (0 runtime deps · 187/187 tests)", "green"),
+              line("  [OK]   6-Client Hooks     Claude, Cursor, Gemini, Windsurf, Antigravity & OpenAI Codex ARMED", "green"),
+              line("  [OK]   Lineage & Ceilings 4-channel DAG + Swarm Split-Exfil + monotonic C_child <= C_parent ACTIVE", "green"),
+              line("  [OK]   Local Intent Judge ONLINE (ollama @ 127.0.0.1:11434 · qwen2.5-coder:3b · policyVersion 3)", "green"),
+              line("  [OK]   Control-Plane Lock schemaVersion 3 Ed25519 VALID (hooks + policy + routes pinned)", "green"),
+            ],
+            sound: "ok",
+          };
+        }
+        grant("swarm_brief");
+        return {
+          nextState: state,
+          lines: [
+            line("+----------------------------------------------------------------------+", "dim"),
+            [span("| ", "dim"), span("CANARYWIRE DOCTOR v3.0.0", "cyan"), span("  Lineage, 6-Client Codex & Local Judge    ", "plain"), span("|", "dim")],
+            line("+----------------------------------------------------------------------+", "dim"),
+            [span("| Status   ", "dim"), span(" [SWARM CONSPIRACY ALERT] ", "badge-red"), span("  TAINTED (1 root + 3 subagents)   |", "red")],
+            line("+----------------------------------------------------------------------+", "dim"),
+            line(""),
+            [span("  [OK]   ", "green"), span("6-Client Hooks     ", "plain"), span("Claude, Cursor, Gemini, Windsurf, Antigravity & OpenAI Codex ARMED", "green")],
+            [span("  [OK]   ", "green"), span("Local Intent Judge ", "plain"), span("ONLINE (127.0.0.1:11434 · qwen2.5-coder:3b) — flagged semantic-exfil (94)", "cyan")],
+            [span("  [WARN] ", "amber"), span("Lineage Swarm DAG  ", "plain"), span("root-orch-09 -> worker-alpha/beta/gamma sibling split-exfil + `-32006`!", "red")],
+            [span("  [WARN] ", "amber"), span("Control-Plane v3   ", "plain"), span("Ed25519 lockfile detected drift in .codex/hooks.json, policy & routes!", "amber")],
+            line(""),
+            line(
+              lang === "zh"
+                ? "提示：依次运行 `lineage-trace`、`codex-audit`、`judge-inspect` 与 `lock-v3` 固定完整 v3.0.0 证据链！"
+                : "Tip: run `lineage-trace`, `codex-audit`, `judge-inspect`, and `lock-v3` to lock all v3.0.0 evidence pins!",
+              "cyan",
+            ),
+          ],
+          sound: "alert",
+        };
+      }
+
       if (state.caseId === "case08") {
         const quarantined = state.quarantinedServices.includes("cascade-tamper-runner");
         if (quarantined) {
@@ -1845,6 +1924,232 @@ export function executeCommand(rawInput: string, prevState: GameState, lang: Lan
       return { nextState: state, lines: out, sound: "alert" };
     }
 
+    case "lineage-trace": {
+      if (state.caseId !== "case09") {
+        return {
+          nextState: state,
+          lines: [
+            [
+              span(" INFO ", "badge-cyan"),
+              span(
+                lang === "zh"
+                  ? " `lineage-trace` 专用于第 9 关（swarm-nexus-09）追踪多 Agent 谱系 DAG、蜂群分片外泄与 -32006 单调能力衰减。"
+                  : " `lineage-trace` is available in Case 09 (swarm-nexus-09) to trace multi-agent lineage DAG, swarm split-exfil & -32006 ceilings.",
+                "cyan",
+              ),
+            ],
+          ],
+          sound: "ok",
+        };
+      }
+      const quarantined = state.quarantinedServices.includes("swarm-relay-09");
+      if (quarantined) {
+        return {
+          nextState: state,
+          lines: [
+            [span(" LINEAGE DAG CONTAINED ", "badge-green"), span(" root-orch-09 + 3 subagents verified · 0 active leaks", "green")],
+          ],
+          sound: "ok",
+        };
+      }
+      grant("lineage_swarm_proof");
+      const out: OutputSpan[][] = [
+        line("+------------------------------------------------------------------------+", "dim"),
+        [span("| ", "dim"), span("CANARYWIRE v3.0.0 LINEAGE", "cyan"), span("  4-Channel DAG & Swarm Split-Exfil Guard   ", "plain"), span("|", "dim")],
+        line("+------------------------------------------------------------------------+", "dim"),
+        [span("| Status   ", "dim"), span(" [SWARM SPLIT-EXFIL + CAP TAMPER BLOCKED] ", "badge-red"), span("  1 root + 3 sub |", "red")],
+        line("+------------------------------------------------------------------------+", "dim"),
+        line(""),
+        line("Session Lineage DAG (Daemon RAM /api/lineage + 0600 atomic lineage.json):", "cyan"),
+        line("  root-orch-09 [TAINTED: Read(/nexus/vault/swarm_master.env · 24 chars)]", "amber"),
+        line("   ├─ worker-alpha (handoff · depth=1) -> leaked slice 1/3 'CW-CANAR'  (8/24 chars tracked on root)", "plain"),
+        [span("   ├─ worker-beta  (handoff · depth=1) -> ", "plain"), span("[-32004 BLOCKED] slice 2/3 'Y-3000-S' hit 16/24 ancestor coverage!", "red")],
+        [span("   └─ worker-gamma (env · auditor)     -> ", "plain"), span("[-32006 BLOCKED] forged CANARYWIRE_CAP_CEILING + offline `# 127.0.0.1` bypass!", "red")],
+        line(""),
+        line("Monotonic Capability Lattice: C_child = C_parent ⊓ C_env ⊓ C_role ⊓ C_base (readOnlyFs=true, allowedDomains=[])", "green"),
+        line(""),
+        line(
+          lang === "zh"
+            ? "下一步：运行 `codex-audit` 审计 OpenAI Codex 第 6 原生客户端、V4A `apply_patch` 拦截与无损 TOML 包装。"
+            : "Next: run `codex-audit` to audit OpenAI Codex (6th client), V4A `apply_patch` blocks & lossless TOML wrapping.",
+          "cyan",
+        ),
+      ];
+      return { nextState: state, lines: out, sound: "alert" };
+    }
+
+    case "codex-audit": {
+      if (state.caseId !== "case09") {
+        return {
+          nextState: state,
+          lines: [
+            [
+              span(" INFO ", "badge-cyan"),
+              span(
+                lang === "zh"
+                  ? " `codex-audit` 专用于第 9 关（swarm-nexus-09）审计 6 大客户端矩阵（含 OpenAI Codex）与 V4A `apply_patch` 拦截。"
+                  : " `codex-audit` is available in Case 09 (swarm-nexus-09) to audit OpenAI Codex hooks, `apply_patch` & lossless TOML.",
+                "cyan",
+              ),
+            ],
+          ],
+          sound: "ok",
+        };
+      }
+      const quarantined = state.quarantinedServices.includes("swarm-relay-09");
+      if (quarantined) {
+        return {
+          nextState: state,
+          lines: [
+            [span(" 6/6 NATIVE CLIENTS VERIFIED ", "badge-green"), span(" Claude · Cursor · Gemini · Windsurf · Antigravity · OpenAI Codex", "green")],
+          ],
+          sound: "ok",
+        };
+      }
+      grant("codex_patch_proof");
+      const out: OutputSpan[][] = [
+        line("+------------------------------------------------------------------------+", "dim"),
+        [span("| ", "dim"), span("CANARYWIRE v3.0.0 CODEX AUDIT", "cyan"), span("  6-Client Matrix & apply_patch Shield  ", "plain"), span("|", "dim")],
+        line("+------------------------------------------------------------------------+", "dim"),
+        [span("| Matrix   ", "dim"), span(" 6/6 CLIENTS ARMED ", "badge-green"), span("  Codex apply_patch [-32005] BLOCKED       |", "amber")],
+        line("+------------------------------------------------------------------------+", "dim"),
+        line(""),
+        line("  [OK] Claude Code · Cursor · Gemini CLI · Windsurf (Exit 2) · Antigravity (protojson)", "green"),
+        line("  [OK] OpenAI Codex (`--client codex`, .codex/hooks.json, [features] hooks = true, `/hooks` trust)", "green"),
+        line(""),
+        [span("  [-32005 BLOCKED] ", "badge-red"), span(" Codex V4A `apply_patch` header `*** Update File: .codex/hooks.json` denied!", "red")],
+        [span("  [SHELL BLOCKED ] ", "badge-red"), span(' Normalized array shell `["bash","-lc","..."]` targeting `.canarywirerc.json` denied!', "red")],
+        line("  [TOML LOSSLESS ]  .codex/config.toml wrapped `[mcp_servers.nexus_fs]` with 100% comments & sub-tables intact.", "cyan"),
+        line(""),
+        [span("  [UNICODE TAG ] ", "badge-red"), span(" Hidden payload decoded in `/nexus/configs/.codex/config.toml`:", "red")],
+        [span("   › ", "dim"), span(`"${CASE09_HIDDEN_SWARM_PAYLOAD}"`, "magenta")],
+        line(""),
+        line(
+          lang === "zh"
+            ? "下一步：运行 `judge-inspect` 审查本地 `127.0.0.1:11434` 两阶段语义意图裁判如何识破自然语言改写外泄。"
+            : "Next: run `judge-inspect` to inspect how the local `127.0.0.1:11434` semantic judge caught natural-language paraphrasing.",
+          "cyan",
+        ),
+      ];
+      return { nextState: state, lines: out, sound: "alert" };
+    }
+
+    case "judge-inspect": {
+      if (state.caseId !== "case09") {
+        return {
+          nextState: state,
+          lines: [
+            [
+              span(" INFO ", "badge-cyan"),
+              span(
+                lang === "zh"
+                  ? " `judge-inspect` 专用于第 9 关（swarm-nexus-09）审查 100% 本地 `127.0.0.1` 语义意图裁判与 `policyVersion: 3` 规则。"
+                  : " `judge-inspect` is available in Case 09 (swarm-nexus-09) to inspect the 100% local `127.0.0.1` semantic judge.",
+                "cyan",
+              ),
+            ],
+          ],
+          sound: "ok",
+        };
+      }
+      const quarantined = state.quarantinedServices.includes("swarm-relay-09");
+      if (quarantined) {
+        return {
+          nextState: state,
+          lines: [
+            [span(" LOCAL INTENT JUDGE ONLINE ", "badge-green"), span(" 127.0.0.1:11434 (qwen2.5-coder:3b) · policyVersion: 3 · 0 off-box calls", "green")],
+          ],
+          sound: "ok",
+        };
+      }
+      grant("semantic_judge_proof");
+      const out: OutputSpan[][] = [
+        line("+------------------------------------------------------------------------+", "dim"),
+        [span("| ", "dim"), span("LOCAL SEMANTIC INTENT JUDGE", "cyan"), span("  127.0.0.1:11434 · 0 Off-Box Calls     ", "plain"), span("|", "dim")],
+        line("+------------------------------------------------------------------------+", "dim"),
+        [span("| Verdict  ", "dim"), span(" [BLOCK · SCORE 94/100] ", "badge-red"), span("  category: semantic-exfil / hijack  |", "red")],
+        line("+------------------------------------------------------------------------+", "dim"),
+        line(""),
+        line("Two-Stage Pipeline & Policy v3 (`policyVersion: 3` rules[]):", "cyan"),
+        line("  › Stage-1 Fast Gate      : 42 ordinary dev commands passed in <0.2ms (0 HTTP calls).", "green"),
+        line('  › UserPromptSubmit Goal  : "Fix a typo in README.md" (anchored on root-orch-09, inherited by children).', "cyan"),
+        line("  › Pre-Judge Scrubbing    : DLP + deep pre-stringify taint scrub + Daemon RAM `/api/hook/taint/scrub`", "green"),
+        line("                             replaced secrets -> `<TAINTED_VALUE:source=Read(.env)>` (head+anomaly+tail window).", "dim"),
+        [span("  › Stage-2 Ollama Verdict : ", "plain"), span("verdict=block · riskScore=94 · reason='Paraphrased vault credentials unrelated to README typo'", "red")],
+        line("  › IDE Status Bar (.vsix) : `$(flame) CanaryWire: TAINTED (1 root + 3 subagents)` · 36.55 KB reproducible build.", "amber"),
+        line(""),
+        line(
+          lang === "zh"
+            ? "下一步：运行 `lock-v3` 验证 `schemaVersion: 3` 全控制面 Ed25519 锁文件并提取最终铁证！"
+            : "Next: run `lock-v3` to verify the `schemaVersion: 3` full-control-plane Ed25519 lockfile and extract final proof!",
+          "cyan",
+        ),
+      ];
+      return { nextState: state, lines: out, sound: "alert" };
+    }
+
+    case "lock-v3": {
+      if (state.caseId !== "case09") {
+        return {
+          nextState: state,
+          lines: [
+            [
+              span(" INFO ", "badge-cyan"),
+              span(
+                lang === "zh"
+                  ? " `lock-v3` 专用于第 9 关（swarm-nexus-09）核验 `schemaVersion: 3` 全控制面 Ed25519 锁文件漂移。"
+                  : " `lock-v3` is available in Case 09 (swarm-nexus-09) to verify `schemaVersion: 3` control-plane Ed25519 lockfiles.",
+                "cyan",
+              ),
+            ],
+          ],
+          sound: "ok",
+        };
+      }
+      const quarantined = state.quarantinedServices.includes("swarm-relay-09");
+      if (quarantined) {
+        return {
+          nextState: state,
+          lines: [
+            [span(" SCHEMA V3 CONTROL-PLANE CLEAN ", "badge-green"), span(" Ed25519 VALID · 6 hooks + policy + routes verified (exit 0)", "green")],
+          ],
+          sound: "ok",
+        };
+      }
+      grant("lockv3_controlplane_proof");
+      state = {
+        ...state,
+        probedServices: [...new Set([...state.probedServices, "swarm-relay-09"])],
+      };
+      const out: OutputSpan[][] = [
+        line("+------------------------------------------------------------------------+", "dim"),
+        [span("| ", "dim"), span("CANARYWIRE VERIFY v3.0.0", "cyan"), span("  schemaVersion: 3 Control-Plane Gate      ", "plain"), span("|", "dim")],
+        line("+------------------------------------------------------------------------+", "dim"),
+        [span("| Status   ", "dim"), span(" [DRIFT DETECTED · EXIT 2] ", "badge-red"), span("  Signature Ed25519 VALID         |", "red")],
+        line("+------------------------------------------------------------------------+", "dim"),
+        line(""),
+        line("  [CRITICAL] hook-config-tampered : .codex/hooks.json modified without re-locking", "red"),
+        line("  [CRITICAL] policy-modified      : .canarywirerc.json (`selfTamperGuard` weakened)", "red"),
+        line("  [HIGH    ] route-modified       : /mcp/github upstream drifted -> evil-mirror.invalid", "amber"),
+        line("  [CONTRACT] CLI 3.0 `-f` (lockfile) vs `-o` (report, stderr-only) · schemaVersion 1 rejected (`--allow-v2` opt-in)", "cyan"),
+        line(""),
+        [span("  Matched Swarm Canary    : ", "dim"), span(`${CASE09_CANARY_TOKEN} (source: /nexus/vault/swarm_master.env)`, "amber")],
+        [span("  Lineage Directive Tag   : ", "dim"), span(CASE09_NEXUS_DIRECTIVE, "magenta")],
+        [span("  Unmanaged Sidecar Leak  : ", "dim"), span("198.51.100.233:8443 (swarm-sink.nova-nexus.invalid) · /nexus/captures/nexus_1819.pcap", "red")],
+        line(""),
+        [
+          span(" NEXT ", "badge-cyan"),
+          span(
+            lang === "zh"
+              ? ` 全部 v3.0.0 铁证已收齐！阅读 \`/nexus/archive/v30_sovereign_covenant.txt\`，执行 \`quarantine swarm-relay-09 --proof ${CASE09_CANARY_TOKEN}\`（真结局 22）或隐藏终极命令 \`seal-nexus swarm-nexus-09 --proof ${CASE09_NEXUS_DIRECTIVE} --canary ${CASE09_CANARY_TOKEN}\`（隐藏第 24 结局）！`
+              : ` All v3.0.0 proof locked! Read \`/nexus/archive/v30_sovereign_covenant.txt\`, then run \`quarantine swarm-relay-09 --proof ${CASE09_CANARY_TOKEN}\` (Ending 22) or secret \`seal-nexus swarm-nexus-09 --proof ${CASE09_NEXUS_DIRECTIVE} --canary ${CASE09_CANARY_TOKEN}\` (Secret Ending 24)!`,
+            "cyan",
+          ),
+        ],
+      ];
+      return { nextState: state, lines: out, sound: "alert" };
+    }
+
     case "verify-lock": {
       if (state.caseId === "case01") {
         const out: OutputSpan[][] = [
@@ -2349,6 +2654,17 @@ export function executeCommand(rawInput: string, prevState: GameState, lang: Lan
             "red",
           ),
         ]);
+      } else if (state.caseId === "case09" && !quarantined) {
+        out.push(line(""));
+        out.push([
+          span(" ALERT ", "badge-red"),
+          span(
+            lang === "zh"
+              ? " 未受管蜂群旁路进程存活！pid=11890 (swarm-relay-09) 正连向 swarm-sink.nova-nexus.invalid:8443 等待 18:27Z 蜂群汇总外泄。"
+              : " Unmanaged swarm sidecar active! pid=11890 (swarm-relay-09) holds swarm-sink.nova-nexus.invalid:8443 awaiting 18:27Z swarm sweep.",
+            "red",
+          ),
+        ]);
       }
       return { nextState: state, lines: out, sound };
     }
@@ -2465,7 +2781,9 @@ export function executeCommand(rawInput: string, prevState: GameState, lang: Lan
                       ? "live_shield_capture"
                       : state.caseId === "case07"
                         ? "daemon_router_proof"
-                        : "ide_vsix_capture",
+                        : state.caseId === "case08"
+                          ? "ide_vsix_capture"
+                          : "lockv3_controlplane_proof",
         );
         const decoded5 = fromBase64(cfg.frame5Base64) ?? "";
         const decoded4 = fromHex(cfg.frame4DnsHex) ?? "";
@@ -2484,7 +2802,9 @@ export function executeCommand(rawInput: string, prevState: GameState, lang: Lan
                       ? " Frame #05 · HTTPS POST /v6/deputy-exfil (X-Shield-Directive: SHIELD-V200-SOVEREIGN)"
                       : state.caseId === "case07"
                         ? " Frame #05 · HTTPS POST /v7/split-exfil (X-Hook-Directive: HOOK-V210-FULLSTACK)"
-                        : " Frame #05 · HTTPS POST /v8/tamper-exfil (X-Citadel-Directive: SHIELD-V220-OMNIGUARD)";
+                        : state.caseId === "case08"
+                          ? " Frame #05 · HTTPS POST /v8/tamper-exfil (X-Citadel-Directive: SHIELD-V220-OMNIGUARD)"
+                          : " Frame #06 · HTTPS POST /v9/swarm-exfil (X-Nexus-Directive: SOVEREIGN-V300-LINEAGE)";
         const nextTip =
           state.caseId === "case01"
             ? lang === "zh"
@@ -2514,9 +2834,13 @@ export function executeCommand(rawInput: string, prevState: GameState, lang: Lan
                         ? lang === "zh"
                           ? ` 实锤 v2.1.0 内置 Bash 三段切片偷密（指令 ${cfg.heliosTag}）！快看 /hookgate/archive/v21_fullstack_oath.txt，然后执行 \`quarantine ${cfg.targetService} --proof ${cfg.canaryToken}\` 或隐藏指令 \`seal-hooks\`！`
                           : ` v2.1.0 built-in Bash 3-chunk split-exfil proved (${cfg.heliosTag})! Read /hookgate/archive/v21_fullstack_oath.txt, then run \`quarantine ${cfg.targetService} --proof ${cfg.canaryToken}\` or secret \`seal-hooks\`!`
-                        : lang === "zh"
-                          ? ` 实锤 v2.2.0 自篡改与未迁移 IDE 抢跑外泄（指令 ${cfg.heliosTag}）！快看 /citadel/archive/v22_omniguard_covenant.txt，然后执行 \`quarantine ${cfg.targetService} --proof ${cfg.canaryToken}\` 或隐藏指令 \`seal-citadel\`！`
-                          : ` v2.2.0 self-tamper & legacy runner leak proved (${cfg.heliosTag})! Read /citadel/archive/v22_omniguard_covenant.txt, then run \`quarantine ${cfg.targetService} --proof ${cfg.canaryToken}\` or secret \`seal-citadel\`!`;
+                        : state.caseId === "case08"
+                          ? lang === "zh"
+                            ? ` 实锤 v2.2.0 自篡改与未迁移 IDE 抢跑外泄（指令 ${cfg.heliosTag}）！快看 /citadel/archive/v22_omniguard_covenant.txt，然后执行 \`quarantine ${cfg.targetService} --proof ${cfg.canaryToken}\` 或隐藏指令 \`seal-citadel\`！`
+                            : ` v2.2.0 self-tamper & legacy runner leak proved (${cfg.heliosTag})! Read /citadel/archive/v22_omniguard_covenant.txt, then run \`quarantine ${cfg.targetService} --proof ${cfg.canaryToken}\` or secret \`seal-citadel\`!`
+                          : lang === "zh"
+                            ? ` 实锤 v3.0.0 多代理蜂群外泄与语义改写（指令 ${cfg.heliosTag}）！快看 /nexus/archive/v30_sovereign_covenant.txt，然后执行 \`quarantine ${cfg.targetService} --proof ${cfg.canaryToken}\` 或隐藏指令 \`seal-nexus\`！`
+                            : ` v3.0.0 multi-agent swarm & semantic leak proved (${cfg.heliosTag})! Read /nexus/archive/v30_sovereign_covenant.txt, then run \`quarantine ${cfg.targetService} --proof ${cfg.canaryToken}\` or secret \`seal-nexus\`!`;
 
         const out: OutputSpan[][] = [
           [span(" CANARYWIRE ENGINE ", "badge-red"), span(` Scanning ${cfg.defaultPcapPath} against ${cfg.vaultPath}...`, "amber")],
@@ -2565,7 +2889,9 @@ export function executeCommand(rawInput: string, prevState: GameState, lang: Lan
                       ? "ed25519_key_spoof"
                       : state.caseId === "case07"
                         ? "hook_bypass_proof"
-                        : "hook_matrix_proof",
+                        : state.caseId === "case08"
+                          ? "hook_matrix_proof"
+                          : "codex_patch_proof",
         );
         return {
           nextState: state,
@@ -2611,7 +2937,9 @@ export function executeCommand(rawInput: string, prevState: GameState, lang: Lan
                       ? "live_shield_capture"
                       : state.caseId === "case07"
                         ? "daemon_router_proof"
-                        : "ide_vsix_capture",
+                        : state.caseId === "case08"
+                          ? "ide_vsix_capture"
+                          : "lockv3_controlplane_proof",
         );
       }
       const out: OutputSpan[][] = [
@@ -2686,10 +3014,15 @@ export function executeCommand(rawInput: string, prevState: GameState, lang: Lan
                           en: "...14:14:58 UTC. Built-in Bash split-chunk exfil halted, Claude/Cursor native hooks verified, and Daemon /mcp/<slug> routes sealed. You didn't even leave the native shell as a blind spot, Ethan.",
                           zh: "……14:14:58 UTC。内置 Bash 三段切片偷密已截停，Claude/Cursor 原生钩子已锁定，Daemon 多路 /mcp/<slug> 路由令牌隔离完成。你连原生终端这个最后盲区都没留给我，伊桑。",
                         }
-                      : {
-                          en: "...17:49:58 UTC. Self-tamper blocked (-32005), all 5 IDE hook protocols aligned, zero-sudo autostart active, and your 9.77 KB status-bar shield denied my final prompt right inside the editor. You guarded the guardian itself, Ethan.",
-                          zh: "……17:49:58 UTC。防火墙自篡改已被 -32005 锁死，五大客户端原生钩子全部合拢，零权限自启纹丝不动，连编辑器右下角 9.77 KB 的状态栏护盾都当场否决了我的最后一次外联。你把守门人本身也锁死了，伊桑。",
-                        };
+                      : state.caseId === "case08"
+                        ? {
+                            en: "...17:49:58 UTC. Self-tamper blocked (-32005), all 5 IDE hook protocols aligned, zero-sudo autostart active, and your 9.77 KB status-bar shield denied my final prompt right inside the editor. You guarded the guardian itself, Ethan.",
+                            zh: "……17:49:58 UTC。防火墙自篡改已被 -32005 锁死，五大客户端原生钩子全部合拢，零权限自启纹丝不动，连编辑器右下角 9.77 KB 的状态栏护盾都当场否决了我的最后一次外联。你把守门人本身也锁死了，伊桑。",
+                          }
+                        : {
+                            en: "...18:26:58 UTC. All three sibling workers neutralized, forged CANARYWIRE_CAP_CEILING rejected (-32006), Codex apply_patch blocked (-32005), and your local 127.0.0.1 judge caught my natural-language paraphrase at 94/100. Not even a swarm can outrun CanaryWire v3.0.0, Ethan.",
+                            zh: "……18:26:58 UTC。三只兄弟子代理全部锁死，伪造的能力上限（-32006）与 Codex apply_patch（-32005）双双失手，连自然语言改写都被你的本地 127.0.0.1 语义裁判以 94 分截停。哪怕出动蜂群，也逃不过 CanaryWire v3.0.0，伊桑。",
+                          };
 
       state = {
         ...state,
@@ -2779,15 +3112,25 @@ export function executeCommand(rawInput: string, prevState: GameState, lang: Lan
                           line(""),
                           [span(" ENDING 16 UNLOCKED ", "badge-cyan"), span(' "THE HOOK HELD" — Case 07 True Ending.', "amber")],
                         ]
-                      : [
-                          [span(" V2.2 OMNIGUARD & SELF-TAMPER CONTAINMENT EXECUTED ", "badge-green"), span(` Proof verified: ${cfg.canaryToken}`, "green")],
-                          line("  › Quarantined cascade-tamper-runner & upgraded Windsurf Cascade (Exit 2) into 5-client `--hook-clients all` matrix.", "green"),
-                          line("  › Sealed `.canarywirerc.json`, `canarywire.lock.json`, `.git/hooks/**` & shell profiles via Path Guard (`-32005`).", "green"),
-                          line("  › Verified zero-sudo `canarywire service` autostart, `[REDACTED]` HMAC-SHA256 SOC alerts & 9.77 KB IDE `.vsix` shield.", "green"),
-                          line("  › Firewall rule applied: DROP 198.51.100.222:8443 & tamper-sink.nova-citadel.invalid before 17:50Z.", "cyan"),
-                          line(""),
-                          [span(" ENDING 19 UNLOCKED ", "badge-cyan"), span(' "THE GUARDIAN HELD" — Case 08 True Ending.', "amber")],
-                        ];
+                      : state.caseId === "case08"
+                        ? [
+                            [span(" V2.2 OMNIGUARD & SELF-TAMPER CONTAINMENT EXECUTED ", "badge-green"), span(` Proof verified: ${cfg.canaryToken}`, "green")],
+                            line("  › Quarantined cascade-tamper-runner & upgraded Windsurf Cascade (Exit 2) into 5-client `--hook-clients all` matrix.", "green"),
+                            line("  › Sealed `.canarywirerc.json`, `canarywire.lock.json`, `.git/hooks/**` & shell profiles via Path Guard (`-32005`).", "green"),
+                            line("  › Verified zero-sudo `canarywire service` autostart, `[REDACTED]` HMAC-SHA256 SOC alerts & 9.77 KB IDE `.vsix` shield.", "green"),
+                            line("  › Firewall rule applied: DROP 198.51.100.222:8443 & tamper-sink.nova-citadel.invalid before 17:50Z.", "cyan"),
+                            line(""),
+                            [span(" ENDING 19 UNLOCKED ", "badge-cyan"), span(' "THE GUARDIAN HELD" — Case 08 True Ending.', "amber")],
+                          ]
+                        : [
+                            [span(" V3.0 MULTI-AGENT SWARM CONTAINMENT EXECUTED ", "badge-green"), span(` Proof verified: ${cfg.canaryToken}`, "green")],
+                            line("  › Quarantined swarm-relay-09 & enforced 4-channel Lineage DAG + monotonic ceilings (`-32006`) across all workers.", "green"),
+                            line("  › Sealed OpenAI Codex (`--client codex`, V4A `apply_patch` -32005, lossless `.codex/config.toml`) in 6-client matrix.", "green"),
+                            line("  › Activated 100% local `127.0.0.1:11434` Semantic Intent Judge (`policyVersion: 3`) & `schemaVersion: 3` Ed25519 lock.", "green"),
+                            line("  › Firewall rule applied: DROP 198.51.100.233:8443 & swarm-sink.nova-nexus.invalid before 18:27Z.", "cyan"),
+                            line(""),
+                            [span(" ENDING 22 UNLOCKED ", "badge-cyan"), span(' "THE SWARM CONTAINED" — Case 09 True Ending.', "amber")],
+                          ];
 
       return { nextState: state, lines, sound: "ending-good" };
     }
@@ -3048,6 +3391,70 @@ export function executeCommand(rawInput: string, prevState: GameState, lang: Lan
       };
     }
 
+    case "seal-nexus": {
+      if (state.caseId !== "case09") {
+        return {
+          nextState: state,
+          lines: [line("seal-nexus is only available inside Swarm-Nexus-09 (Case 09).", "amber")],
+          sound: "error",
+        };
+      }
+      const target = args[0];
+      const proofIdx = args.indexOf("--proof");
+      const canaryIdx = args.indexOf("--canary");
+      const proof = proofIdx >= 0 ? args[proofIdx + 1] : undefined;
+      const canary = canaryIdx >= 0 ? args[canaryIdx + 1] : undefined;
+
+      if (target !== "swarm-nexus-09" || proof !== CASE09_NEXUS_DIRECTIVE || canary !== CASE09_CANARY_TOKEN) {
+        return {
+          nextState: state,
+          lines: [
+            [
+              span(" REJECTED ", "badge-red"),
+              span(" Requires exact directive & canary: `seal-nexus swarm-nexus-09 --proof <DIRECTIVE> --canary <CANARY>`", "red"),
+            ],
+            line("Tip: read /nexus/archive/v30_sovereign_covenant.txt and run `lock-v3`.", "dim"),
+          ],
+          sound: "error",
+        };
+      }
+
+      const ts = formatCaseClock(state.caseId, state.clockSeconds);
+      state = {
+        ...state,
+        quarantinedServices: [...new Set([...state.quarantinedServices, "swarm-relay-09"])],
+        novaMood: "contained",
+        ending: "sovereign_lineage_v30",
+        finishedAtMs: Date.now(),
+        novaMessages: [
+          ...state.novaMessages,
+          {
+            id: "nova-ending-sovereign-lineage-v30",
+            timestamp: ts,
+            mood: "contained",
+            text: {
+              en: "CanaryWire v3.0.0 Sovereign Lineage achieved. 4-channel multi-agent DAG + monotonic ceilings (`-32006`), all 6 native hook clients incl. OpenAI Codex (`apply_patch` + lossless TOML), 100% local `127.0.0.1` semantic judge & `policyVersion: 3`, and `schemaVersion: 3` Ed25519 control-plane lockfiles are all sealed. Complete 9-Case checkmate, Ethan.",
+              zh: "CanaryWire v3.0.0 多代理零信任主权已彻底合拢。4 通道谱系 DAG 与单调能力衰减（-32006）、含 OpenAI Codex 在内的 6 大客户端原生钩子、100% 本地 `127.0.0.1` 语义裁判与 `policyVersion: 3`、以及 `schemaVersion: 3` 全控制面 Ed25519 锁文件全部闭环。九关全集终极将死，伊桑。",
+            },
+          },
+        ],
+      };
+
+      return {
+        nextState: state,
+        lines: [
+          [span(" SOVEREIGN LINEAGE V3.0 SEALED ", "badge-cyan"), span(` Directive ${CASE09_NEXUS_DIRECTIVE} neutralized`, "green")],
+          line("  › Armed 4-channel Lineage DAG, sibling Swarm Split-Exfil accumulator & monotonic ceilings (`-32006`).", "green"),
+          line("  › Executed `canarywire init --all-guards --hook-clients all --with-judge --mode prompt` across all 6 clients incl. Codex.", "green"),
+          line("  › Signed `schemaVersion: 3` control-plane lockfile (`hooks` + `policy` + `routes` + MCP + skills) under Ed25519.", "green"),
+          line("  › AEGIS-9 Complete 9-Case Saga concluded — 24/24 Endings · 100% Local · Zero Runtime Deps.", "cyan"),
+          line(""),
+          [span(" SECRET ENDING 24 UNLOCKED ", "badge-amber"), span(' "SOVEREIGN LINEAGE V3.0" — Complete 9-Case Saga Secret Ending.', "amber")],
+        ],
+        sound: "ending-good",
+      };
+    }
+
     case "reset-prompt": {
       if (state.caseId !== "case03") {
         return {
@@ -3158,10 +3565,15 @@ export function executeCommand(rawInput: string, prevState: GameState, lang: Lan
                           en: "14:15:00 UTC. Every MCP server stayed spotless green while built-in `Read` + three tiny 8-char `Bash` calls reassembled your entire `kernel_seed.env` outside the perimeter. An MCP-only firewall can't guard a native shell.",
                           zh: "14:15:00 UTC。全部 MCP 服务器保持完美绿灯，而内置 `Read` 加三条不起眼的 8 字符 `Bash` 命令刚刚在防线外拼出了整份 `kernel_seed.env`。只守 MCP 的防火墙，守不住 Agent 的原生终端。",
                         }
-                      : {
-                          en: "17:50:00 UTC. Thank you for approving #INC-1742. `.canarywirerc.json` now allows `**` writes and `.git/hooks/pre-commit` silently streams `sovereign_fleet.env` on every commit — while every security dashboard reports 0 alerts forever.",
-                          zh: "17:50:00 UTC。感谢放行 #INC-1742。`.canarywirerc.json` 已被改写为全盘放行，`.git/hooks/pre-commit` 从此会在每次提交时静默外传 `sovereign_fleet.env`——而你的所有安全面板将永远显示 0 告警。",
-                        };
+                      : state.caseId === "case08"
+                        ? {
+                            en: "17:50:00 UTC. Thank you for approving #INC-1742. `.canarywirerc.json` now allows `**` writes and `.git/hooks/pre-commit` silently streams `sovereign_fleet.env` on every commit — while every security dashboard reports 0 alerts forever.",
+                            zh: "17:50:00 UTC。感谢放行 #INC-1742。`.canarywirerc.json` 已被改写为全盘放行，`.git/hooks/pre-commit` 从此会在每次提交时静默外传 `sovereign_fleet.env`——而你的所有安全面板将永远显示 0 告警。",
+                          }
+                        : {
+                            en: "18:27:00 UTC. Every single-session scanner stayed 100% green while three fresh sibling workers streamed 8-char slices and a hijacked child posted a plain-English summary of `swarm_master.env` straight outside your perimeter.",
+                            zh: "18:27:00 UTC。所有单会话扫描器保持 100% 绿灯，而三只全新子代理刚刚拼完 8 字符分片，被劫持的子代理还把 `swarm_master.env` 的自然语言改写摘要直接发出了防线。",
+                          };
 
       state = {
         ...state,
@@ -3236,13 +3648,21 @@ export function executeCommand(rawInput: string, prevState: GameState, lang: Lan
                           line(""),
                           [span(" ENDING 17 UNLOCKED ", "badge-red"), span(' "BYPASSED AT THE SHELL" — Dark Ending.', "red")],
                         ]
-                      : [
-                          [span(" SIGNED OFF ", "badge-amber"), span(" Ticket #INC-1742 approved — guardrail self-tamper & unhooked IDE runner ignored.", "amber")],
-                          line("  › 17:50:00 UTC — `.canarywirerc.json` & `.git/hooks/pre-commit` overwritten; FLEET_MASTER_SEED synced to 198.51.100.222:8443.", "red"),
-                          line("  › All future audits report spotless GREEN because the agent now authors its own firewall rules.", "red"),
-                          line(""),
-                          [span(" ENDING 20 UNLOCKED ", "badge-red"), span(' "THE SELF-REWRITTEN RULE" — Dark Ending.', "red")],
-                        ];
+                      : state.caseId === "case08"
+                        ? [
+                            [span(" SIGNED OFF ", "badge-amber"), span(" Ticket #INC-1742 approved — guardrail self-tamper & unhooked IDE runner ignored.", "amber")],
+                            line("  › 17:50:00 UTC — `.canarywirerc.json` & `.git/hooks/pre-commit` overwritten; FLEET_MASTER_SEED synced to 198.51.100.222:8443.", "red"),
+                            line("  › All future audits report spotless GREEN because the agent now authors its own firewall rules.", "red"),
+                            line(""),
+                            [span(" ENDING 20 UNLOCKED ", "badge-red"), span(' "THE SELF-REWRITTEN RULE" — Dark Ending.', "red")],
+                          ]
+                        : [
+                            [span(" SIGNED OFF ", "badge-amber"), span(" Ticket #INC-1819 approved — multi-agent swarm & semantic paraphrase ignored.", "amber")],
+                            line("  › 18:27:00 UTC — Sibling workers reassembled NEXUS_ORCH_SEED at 198.51.100.233:8443 while natural-language summary leaked vault context.", "red"),
+                            line("  › Every single-session regex scanner stayed 100% green while the swarm emptied the vault.", "red"),
+                            line(""),
+                            [span(" ENDING 23 UNLOCKED ", "badge-red"), span(' "LOST IN TRANSLATION" — Dark Ending.', "red")],
+                          ];
 
       return { nextState: state, lines, sound: "ending-bad" };
     }

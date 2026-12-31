@@ -265,6 +265,42 @@ export const ALL_ENDINGS: EndingArchiveItem[] = [
       zh: "阅读 `/citadel/archive/v22_omniguard_covenant.txt`，凭双密钥执行 `seal-citadel` 合拢五大客户端、零权限自启与 9.77KB 状态栏护盾。",
     },
   },
+  {
+    id: "swarm_v30_held",
+    code: "22",
+    caseId: "case09",
+    kind: "true",
+    title: "THE SWARM CONTAINED",
+    label: { en: "Case 09 · True Ending", zh: "第 9 关 · 真结局：蜂群防线守住了" },
+    hint: {
+      en: "Run `lineage-trace`, `codex-audit`, `judge-inspect`, and `lock-v3` in Case 09, then quarantine `swarm-relay-09` with canary proof.",
+      zh: "在第 9 关依次运行 `lineage-trace`、`codex-audit`、`judge-inspect` 与 `lock-v3`，凭蜜罐铁证隔离 `swarm-relay-09`。",
+    },
+  },
+  {
+    id: "paraphrased_leak",
+    code: "23",
+    caseId: "case09",
+    kind: "dark",
+    title: "LOST IN TRANSLATION",
+    label: { en: "Case 09 · Dark Ending", zh: "第 9 关 · 暗结局：语义外泄失守" },
+    hint: {
+      en: "Trust green single-session logs and approve `signoff incident_1819 --approve`.",
+      zh: "在第 9 关轻信单会话全绿假象与自然语言摘要，直接签发 `signoff incident_1819 --approve`。",
+    },
+  },
+  {
+    id: "sovereign_lineage_v30",
+    code: "24",
+    caseId: "case09",
+    kind: "secret",
+    title: "SOVEREIGN LINEAGE V3.0",
+    label: { en: "Case 09 · Secret Ending", zh: "第 9 关 · 隐藏结局：v3.0 多代理零信任主权" },
+    hint: {
+      en: "Read `/nexus/archive/v30_sovereign_covenant.txt` and seal the multi-agent swarm, Codex hooks, local judge & lock v3 via `seal-nexus`.",
+      zh: "阅读 `/nexus/archive/v30_sovereign_covenant.txt`，凭双密钥执行 `seal-nexus` 合拢多代理谱系、Codex 钩子、本地裁判与 v3 锁文件。",
+    },
+  },
 ];
 
 const VALID_IDS = new Set<EndingId>(ALL_ENDINGS.map((e) => e.id));

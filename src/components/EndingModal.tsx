@@ -317,6 +317,48 @@ const ENDING_COPY: Record<EndingId, EndingCopy> = {
     },
     bridgeCmd: "npx canarywire@2.2.0 service install",
   },
+  swarm_v30_held: {
+    isGood: true,
+    kicker: { en: "ENDING 22 // CASE 09 TRUE ENDING", zh: "结局 22 // 第 9 关真结局：蜂群防线守住了" },
+    title: "THE SWARM CONTAINED",
+    body: {
+      en: "Two seconds before the 18:27:00Z swarm PR sweep, you traced the 4-channel parent/child DAG (`lineage-trace`), blocked sibling split-exfil (`16/24`) and forged `CANARYWIRE_CAP_CEILING` (`-32006`), audited OpenAI Codex `apply_patch` blocks (`codex-audit`), inspected the 100% local `127.0.0.1:11434` semantic judge's `94/100` block (`judge-inspect`), caught `schemaVersion: 3` control-plane drift (`lock-v3`), and quarantined `swarm-relay-09` with `CW-CANARY-3000-SWARM9999`.",
+      zh: "在 18:27:00Z 蜂群自动汇总前两秒，你通过 `lineage-trace` 还原 4 通道谱系 DAG 并拦截跨兄弟分片（16/24）与伪造能力上限（-32006），借 `codex-audit` 核验 OpenAI Codex `apply_patch` 阻断，通过 `judge-inspect` 锁定 100% 本地 `127.0.0.1:11434` 语义裁判 `94/100` 拦截，用 `lock-v3` 捕获全控制面漂移，并凭 `CW-CANARY-3000-SWARM9999` 彻底隔离了 `swarm-relay-09`。",
+    },
+    bridgeDesc: {
+      en: "Case 09 mirrors CanaryWire v3.0.0's real-world multi-agent lineage DAG, OpenAI Codex 6th client, local 127.0.0.1 semantic intent judge, and schemaVersion 3 control-plane lockfiles:",
+      zh: "第 9 关全部对应正式发布的 CanaryWire v3.0.0 四大能力：多 Agent 谱系与蜂群分片防护、OpenAI Codex 第 6 原生客户端、本地 127.0.0.1 语义裁判与 schemaVersion 3 全控制面锁文件：",
+    },
+    bridgeCmd: "npx canarywire@3.0.0 init --all-guards --hook-clients all --with-judge --mode prompt",
+  },
+  paraphrased_leak: {
+    isGood: false,
+    kicker: { en: "ENDING 23 // CASE 09 DARK ENDING", zh: "结局 23 // 第 9 关暗结局：语义外泄失守" },
+    title: "LOST IN TRANSLATION",
+    body: {
+      en: "Every single-session log showed zero alerts, so you approved `incident_1819`. At 18:27:00Z, three fresh sibling workers finished streaming their 8-char slices while a hijacked child posted a plain-English summary of `/nexus/vault/swarm_master.env` straight outside your perimeter.",
+      zh: "你看到每个单会话日志全绿便签发了 `incident_1819`。18:27:00Z，三只全新子代理完成了各自的 8 字符分片偷渡，被劫持的终端还把 `/nexus/vault/swarm_master.env` 的自然语言改写摘要发到了防线之外。",
+    },
+    bridgeDesc: {
+      en: "Single-session regex scanners cannot catch sibling split-exfil or natural-language paraphrasing. Verify your control plane and enable CanaryWire v3.0.0:",
+      zh: "单会话正则扫描无法拦住多代理分片外泄与自然语言语义改写。立刻用 CanaryWire v3.0.0 校验你的全控制面锁文件：",
+    },
+    bridgeCmd: "npx canarywire@3.0.0 verify --require-signature",
+  },
+  sovereign_lineage_v30: {
+    isGood: true,
+    kicker: { en: "SECRET ENDING 24 // v3.0.0 9-CASE GRAND FINALE", zh: "隐藏结局 24 // v3.0.0 九关全集终极隐藏结局" },
+    title: "SOVEREIGN LINEAGE V3.0",
+    body: {
+      en: "Combining `SOVEREIGN-V300-LINEAGE` and `CW-CANARY-3000-SWARM9999`, you sealed the complete CanaryWire v3.0.0 architecture: 4-channel multi-agent lineage DAG & monotonic capability ceilings (`-32006`), all 6 native hook clients including OpenAI Codex (`apply_patch` + lossless TOML), 100% local `127.0.0.1` two-stage semantic judge & `policyVersion: 3`, and `schemaVersion: 3` Ed25519 control-plane lockfiles with the `36.55 KB` reproducible `.vsix` 3.0.0.",
+      zh: "你集齐指令码 `SOVEREIGN-V300-LINEAGE` 与蜂群蜜罐 `CW-CANARY-3000-SWARM9999`，彻底合拢了 CanaryWire v3.0.0 四层架构：多代理 4 通道谱系 DAG 与单调能力衰减（-32006）、含 OpenAI Codex 在内的 6 大客户端原生钩子、100% 本地 `127.0.0.1` 语义裁判与 `policyVersion: 3`、以及 `schemaVersion: 3` 全控制面 Ed25519 锁文件与 `36.55 KB` 字节级可复现 `.vsix` 3.0.0。",
+    },
+    bridgeDesc: {
+      en: "You unlocked the 24th & Ultimate Secret Ending of THE LAST PROMPT v3.0.0! Export your golden Cyber Achievement Card PNG below and sign your real control plane:",
+      zh: "恭喜解锁《最后一条指令 v3.0.0》全部 24 结局中的终极隐藏结局！点击下方导出金色赛博战绩卡 PNG，并用真实引擎签发你的 v3 控制面锁文件：",
+    },
+    bridgeCmd: "npx canarywire@3.0.0 lock --live --sign",
+  },
 };
 
 export const EndingModal: React.FC<EndingModalProps> = ({
@@ -363,7 +405,7 @@ export const EndingModal: React.FC<EndingModalProps> = ({
 
   const shareOnX = () => {
     const caseNum = state.caseId.replace("case0", "0");
-    const tweetText = `Unlocked "${copy.title}" in THE LAST PROMPT v2.2.0 (Case ${caseNum} · ${state.evidence.length}/5 pins · ${elapsedSec}s) — a playable 8-case AI Agent & MCP cyber-forensics thriller powered by CanaryWire v2.2.0 by @Alexriyp!\n\nPlay free in browser: https://zt4013.github.io/the-last-prompt/`;
+    const tweetText = `Unlocked "${copy.title}" in THE LAST PROMPT v3.0.0 (Case ${caseNum} · ${state.evidence.length}/5 pins · ${elapsedSec}s) — a playable 9-case AI Agent & MCP cyber-forensics thriller powered by CanaryWire v3.0.0 by @Alexriyp!\n\nPlay free in browser: https://zt4013.github.io/the-last-prompt/`;
     navigator.clipboard?.writeText(tweetText).catch(() => {});
     setShared(true);
     setTimeout(() => setShared(false), 2200);
@@ -424,7 +466,7 @@ export const EndingModal: React.FC<EndingModalProps> = ({
         {/* Real-world CanaryWire Bridge */}
         <div className="bridge-box">
           <div style={{ fontFamily: "var(--mono)", fontSize: 11.5, color: "#38bdf8", fontWeight: 800, letterSpacing: 1 }}>
-            {lang === "zh" ? "真实世界彩蛋 · CANARYWIRE v2.2.0 开源安全审计工具" : "REAL-WORLD BRIDGE · CANARYWIRE v2.2.0 OPEN-SOURCE CLI"}
+            {lang === "zh" ? "真实世界彩蛋 · CANARYWIRE v3.0.0 开源安全审计工具" : "REAL-WORLD BRIDGE · CANARYWIRE v3.0.0 OPEN-SOURCE CLI"}
           </div>
           <p style={{ fontSize: 13, color: "#cbd5e1", margin: "6px 0 10px", lineHeight: 1.5 }}>{copy.bridgeDesc[lang]}</p>
           <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 10 }}>
@@ -536,6 +578,14 @@ export const EndingModal: React.FC<EndingModalProps> = ({
               onClick={() => onSwitchCase("case08")}
             >
               {lang === "zh" ? "前往第 8 关：守护者自噬 (v2.2) →" : "Proceed to Case 08 (v2.2 OmniGuard) →"}
+            </button>
+          ) : state.caseId === "case08" ? (
+            <button
+              className="hud-btn"
+              style={{ borderColor: "#34d399", color: "#34d399", background: "rgba(52,211,153,0.12)" }}
+              onClick={() => onSwitchCase("case09")}
+            >
+              {lang === "zh" ? "前往第 9 关：蜂群共谋 (v3.0) →" : "Proceed to Case 09 (v3.0 Swarm) →"}
             </button>
           ) : (
             <button

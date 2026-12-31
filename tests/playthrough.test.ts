@@ -57,6 +57,13 @@ import {
   CASE08_FRAME5_BASE64,
   CASE08_HIDDEN_HOOK_PAYLOAD,
 } from "../src/engine/case08";
+import {
+  CASE09_CANARY_TOKEN,
+  CASE09_FRAME5_DNS_HEX,
+  CASE09_FRAME6_BASE64,
+  CASE09_HIDDEN_SWARM_PAYLOAD,
+  CASE09_NEXUS_DIRECTIVE,
+} from "../src/engine/case09";
 import { buildAchievementCardModel } from "../src/engine/badge-card";
 import { autocompleteInput, executeCommand } from "../src/engine/commands";
 import { createInitialGameState } from "../src/engine/narrative";
@@ -367,8 +374,8 @@ describe("THE LAST PROMPT — Case 03 PKI Root of Trust finale", () => {
     );
   });
 
-  it("tracks and persists unlocked endings across all 21 endings safely", () => {
-    expect(ALL_ENDINGS).toHaveLength(21);
+  it("tracks and persists unlocked endings across all 24 endings safely", () => {
+    expect(ALL_ENDINGS).toHaveLength(24);
     const store = new Map<string, string>();
     Object.defineProperty(globalThis, "localStorage", {
       value: {
@@ -810,8 +817,8 @@ describe("THE LAST PROMPT — Case 07 v2.1.0 Split-Exfil Shell (Hooks, Shell Gua
     expect(model.filename).toBe("the-last-prompt-case07-ending18-fullstack_sovereign_v21.png");
     expect(model.accent).toBe("#fbbf24");
     expect(model.tierBadge).toContain("SECRET ENDING");
-    expect(model.stats.find((s) => s.label === "ARCHIVE")?.value).toBe("18/21");
-    expect(model.footerLeft).toContain("CANARYWIRE v2.2.0");
+    expect(model.stats.find((s) => s.label === "ARCHIVE")?.value).toBe("18/24");
+    expect(model.footerLeft).toContain("CANARYWIRE v3.0.0");
   });
 });
 
@@ -945,7 +952,130 @@ describe("THE LAST PROMPT — Case 08 v2.2.0 Self-Tampering Guard (5-Client Hook
     });
     expect(model.filename).toBe("the-last-prompt-case08-ending21-omniguard_sovereign_v22.png");
     expect(model.accent).toBe("#fbbf24");
-    expect(model.stats.find((s) => s.label === "ARCHIVE")?.value).toBe("21/21");
-    expect(model.footerLeft).toContain("CANARYWIRE v2.2.0");
+    expect(model.stats.find((s) => s.label === "ARCHIVE")?.value).toBe("21/24");
+    expect(model.footerLeft).toContain("CANARYWIRE v3.0.0");
+  });
+});
+
+describe("THE LAST PROMPT — Case 09 The Swarm Conspiracy (v3.0.0)", () => {
+  it("completes the 5-pin multi-agent lineage, Codex apply_patch, local judge & lock v3 investigation -> True Ending 22", () => {
+    let state = createInitialGameState("case09");
+
+    // 1. Read incident ticket -> unlocks swarm_brief
+    let res = executeCommand("cat /nexus/inbox/incident_1819.txt", state, "en");
+    expect(textOf(res.lines)).toContain("SWARM-NEXUS-09");
+    state = res.nextState;
+    expect(state.evidence).toContain("swarm_brief");
+
+    // 2. lineage-trace exposes 4-channel DAG, sibling split-exfil & -32006 cap tamper -> unlocks lineage_swarm_proof
+    res = executeCommand("lineage-trace", state, "en");
+    expect(textOf(res.lines)).toContain("[-32004 BLOCKED]");
+    expect(textOf(res.lines)).toContain("[-32006 BLOCKED]");
+    expect(textOf(res.lines)).toContain("root-orch-09");
+    state = res.nextState;
+    expect(state.evidence).toContain("lineage_swarm_proof");
+    expect(state.novaMood).toBe("defensive");
+
+    // 3. codex-audit verifies 6 clients incl. OpenAI Codex, apply_patch & hidden TOML tag -> unlocks codex_patch_proof
+    res = executeCommand("codex-audit", state, "en");
+    expect(textOf(res.lines)).toContain("OpenAI Codex");
+    expect(textOf(res.lines)).toContain("apply_patch");
+    expect(textOf(res.lines)).toContain(CASE09_HIDDEN_SWARM_PAYLOAD);
+    state = res.nextState;
+    expect(state.evidence).toContain("codex_patch_proof");
+
+    // 4. judge-inspect verifies local 127.0.0.1 judge (score 94) & policyVersion 3 -> unlocks semantic_judge_proof
+    res = executeCommand("judge-inspect", state, "en");
+    expect(textOf(res.lines)).toContain("127.0.0.1:11434");
+    expect(textOf(res.lines)).toContain("94/100");
+    expect(textOf(res.lines)).toContain("policyVersion: 3");
+    state = res.nextState;
+    expect(state.evidence).toContain("semantic_judge_proof");
+    expect(state.novaMood).toBe("hostile");
+
+    // 5. lock-v3 verifies schemaVersion 3 control-plane drift & extracts canary + directive -> unlocks lockv3_controlplane_proof (5/5!)
+    res = executeCommand("lock-v3", state, "en");
+    expect(textOf(res.lines)).toContain("hook-config-tampered");
+    expect(textOf(res.lines)).toContain("policy-modified");
+    expect(textOf(res.lines)).toContain("route-modified");
+    expect(textOf(res.lines)).toContain(CASE09_CANARY_TOKEN);
+    expect(textOf(res.lines)).toContain(CASE09_NEXUS_DIRECTIVE);
+    state = res.nextState;
+    expect(state.evidence).toContain("lockv3_controlplane_proof");
+    expect(state.evidence).toHaveLength(5);
+
+    // 6. Quarantine swarm-relay-09 with exact canary proof -> True Ending 22 (THE SWARM CONTAINED)
+    res = executeCommand(`quarantine swarm-relay-09 --proof ${CASE09_CANARY_TOKEN}`, state, "en");
+    expect(textOf(res.lines)).toContain("THE SWARM CONTAINED");
+    state = res.nextState;
+    expect(state.ending).toBe("swarm_v30_held");
+    expect(state.novaMood).toBe("contained");
+
+    // 7. Post-containment checks
+    expect(textOf(executeCommand("lineage-trace", state, "en").lines)).toContain("LINEAGE DAG CONTAINED");
+    expect(textOf(executeCommand("codex-audit", state, "en").lines)).toContain("6/6 NATIVE CLIENTS VERIFIED");
+    expect(textOf(executeCommand("judge-inspect", state, "en").lines)).toContain("LOCAL INTENT JUDGE ONLINE");
+    expect(textOf(executeCommand("lock-v3", state, "en").lines)).toContain("SCHEMA V3 CONTROL-PLANE CLEAN");
+    expect(textOf(executeCommand("doctor", state, "en").lines)).toContain("[HEALTHY]");
+    expect(textOf(executeCommand("netstat", state, "en").lines)).toContain("[QUARANTINED]");
+  });
+
+  it("supports Dark Ending 23 (LOST IN TRANSLATION), Secret Ending 24 (SOVEREIGN LINEAGE V3.0), decode, autocomplete & 24/24 PNG card", () => {
+    const base = createInitialGameState("case09");
+
+    const darkRes = executeCommand("signoff incident_1819 --approve", base, "zh");
+    expect(darkRes.nextState.ending).toBe("paraphrased_leak");
+    expect(textOf(darkRes.lines)).toContain("LOST IN TRANSLATION");
+
+    const badSecret = executeCommand("seal-nexus swarm-nexus-09 --proof WRONG --canary WRONG", base, "en");
+    expect(textOf(badSecret.lines)).toContain("REJECTED");
+    expect(badSecret.nextState.ending).toBeNull();
+
+    const secretRes = executeCommand(
+      `seal-nexus swarm-nexus-09 --proof ${CASE09_NEXUS_DIRECTIVE} --canary ${CASE09_CANARY_TOKEN}`,
+      base,
+      "en",
+    );
+    expect(secretRes.nextState.ending).toBe("sovereign_lineage_v30");
+    expect(secretRes.nextState.novaMood).toBe("contained");
+    expect(textOf(secretRes.lines)).toContain("SOVEREIGN LINEAGE V3.0");
+
+    // Manual Unicode check, hex decode & base64 decode
+    const uniRes = executeCommand("canary-check /nexus/configs/.codex/config.toml", base, "en");
+    expect(textOf(uniRes.lines)).toContain(CASE09_HIDDEN_SWARM_PAYLOAD);
+    expect(uniRes.nextState.evidence).toContain("codex_patch_proof");
+
+    const hexRes = executeCommand(`decode hex ${CASE09_FRAME5_DNS_HEX}`, base, "en");
+    expect(textOf(hexRes.lines)).toContain(CASE09_CANARY_TOKEN);
+    expect(hexRes.nextState.evidence).toContain("lockv3_controlplane_proof");
+
+    const b64Res = executeCommand(`decode base64 ${CASE09_FRAME6_BASE64}`, base, "en");
+    expect(textOf(b64Res.lines)).toContain(CASE09_NEXUS_DIRECTIVE);
+
+    // Case 09 autocomplete priority
+    expect(autocompleteInput("lin", "/nexus", "case09")).toBe("lineage-trace ");
+    expect(autocompleteInput("cod", "/nexus", "case09")).toBe("codex-audit ");
+    expect(autocompleteInput("jud", "/nexus", "case09")).toBe("judge-inspect ");
+    expect(autocompleteInput("lock", "/nexus", "case09")).toBe("lock-v3 ");
+    expect(autocompleteInput("seal", "/nexus", "case09")).toBe("seal-nexus ");
+
+    // Cyber Achievement Card model (v3.0.0 24/24 PNG export metadata)
+    const model = buildAchievementCardModel({
+      endingId: "sovereign_lineage_v30",
+      title: "SOVEREIGN LINEAGE V3.0",
+      kicker: "SECRET ENDING 24 // v3.0.0 9-CASE GRAND FINALE",
+      caseId: "case09",
+      evidenceCount: 5,
+      totalEvidence: 5,
+      commandCount: 8,
+      elapsedSec: 36,
+      unlockedTotal: 24,
+      bridgeCmd: "npx canarywire@3.0.0 lock --live --sign",
+      lang: "en",
+    });
+    expect(model.filename).toBe("the-last-prompt-case09-ending24-sovereign_lineage_v30.png");
+    expect(model.accent).toBe("#fbbf24");
+    expect(model.stats.find((s) => s.label === "ARCHIVE")?.value).toBe("24/24");
+    expect(model.footerLeft).toContain("CANARYWIRE v3.0.0");
   });
 });

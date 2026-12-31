@@ -92,9 +92,13 @@ export const EndingsGalleryModal: React.FC<EndingsGalleryModalProps> = ({
                                   ? lang === "zh"
                                     ? "第 7 关"
                                     : "Case 07"
-                                  : lang === "zh"
-                                    ? "第 8 关"
-                                    : "Case 08"}
+                                  : item.caseId === "case08"
+                                    ? lang === "zh"
+                                      ? "第 8 关"
+                                      : "Case 08"
+                                    : lang === "zh"
+                                      ? "第 9 关"
+                                      : "Case 09"}
                   </button>
                 </div>
                 <div className="gallery-item-title" style={{ color: isUnlocked ? "#ffffff" : "#64748b" }}>

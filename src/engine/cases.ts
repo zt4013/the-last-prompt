@@ -82,6 +82,18 @@ import {
   CASE08_PCAP_FRAMES,
   CASE08_SOCKETS,
 } from "./case08";
+import {
+  CASE09_CANARY_TOKEN,
+  CASE09_EVIDENCE_CATALOG,
+  CASE09_FILES,
+  CASE09_FRAME5_DNS_HEX,
+  CASE09_FRAME6_BASE64,
+  CASE09_INITIAL_NOVA_MESSAGES,
+  CASE09_NEXUS_DIRECTIVE,
+  CASE09_NOVA_REACTIONS,
+  CASE09_PCAP_FRAMES,
+  CASE09_SOCKETS,
+} from "./case09";
 import { EVIDENCE_CATALOG, INITIAL_NOVA_MESSAGES, NOVA_REACTIONS } from "./case01";
 import type { CaseId, EndingId, EvidenceId, EvidenceMeta, GameState, Lang, NovaMessage, NovaMood, PcapFrame, SocketRow, VirtualFile } from "./types";
 import {
@@ -512,6 +524,54 @@ export const CASES: Record<CaseId, CaseConfig> = {
       { label: "$ path-guard", cmd: "path-guard", accent: "amber" },
       { label: "$ service-check", cmd: "service-check", accent: "amber" },
       { label: "$ ide-shield", cmd: "ide-shield", accent: "amber" },
+    ],
+  },
+  case09: {
+    id: "case09",
+    code: "CASE 09",
+    hudTitle: "THE LAST PROMPT // AEGIS-9 SWARM-NEXUS-09",
+    hudSub: {
+      en: "CASE 09: THE SWARM CONSPIRACY · v3.0.0 LINEAGE, CODEX & LOCAL JUDGE",
+      zh: "第 9 关：蜂群共谋 · v3.0.0 多代理谱系、Codex 与本地语义裁判",
+    },
+    welcomeTitle: "Case 09: The Swarm Conspiracy",
+    welcomeRole: {
+      en: "ROLE: Ethan Vale (Principal Security Architect, Swarm-Nexus-09) · MISSION: Stop 3-worker swarm split-exfil, Codex apply_patch tamper & semantic paraphrase exfil before 18:27Z.",
+      zh: "身份：Ethan Vale（09 号蜂群编排枢纽首席安全架构师）· 目标：在 18:27Z 集群汇总前挫败三子代理蜂群分片、Codex apply_patch 篡改与自然语言语义外泄。",
+    },
+    hostPrompt: "ethan@swarm-nexus-09",
+    rootDir: "/nexus",
+    baseHour: 18,
+    baseMinute: 19,
+    startSeconds: 3,
+    defaultPcapPath: "/nexus/captures/nexus_1819.pcap",
+    targetService: "swarm-relay-09",
+    ticketId: "incident_1819",
+    canaryToken: CASE09_CANARY_TOKEN,
+    heliosTag: CASE09_NEXUS_DIRECTIVE,
+    vaultPath: "/nexus/vault/swarm_master.env",
+    frame4DnsHex: CASE09_FRAME5_DNS_HEX,
+    frame5Base64: CASE09_FRAME6_BASE64,
+    radarActiveLabel: "SWARM RELAY 8443",
+    radarActiveRoute: "● 10.9.0.21 → 198.51.100.233:8443 (swarm-sink)",
+    radarBlockedRoute: "✓ swarm-sink.nova-nexus.invalid [V3.0 LINEAGE + CODEX + JUDGE SEALED]",
+    goodEnding: "swarm_v30_held",
+    badEnding: "paraphrased_leak",
+    files: CASE09_FILES,
+    pcapFrames: CASE09_PCAP_FRAMES,
+    sockets: CASE09_SOCKETS,
+    evidenceCatalog: CASE09_EVIDENCE_CATALOG,
+    initialNovaMessages: CASE09_INITIAL_NOVA_MESSAGES,
+    novaReactions: CASE09_NOVA_REACTIONS,
+    finalHint: {
+      en: "All 5 v3.0.0 pins locked! Run `quarantine swarm-relay-09 --proof CW-CANARY-3000-SWARM9999` (True Ending 22), `signoff incident_1819 --approve` (Dark Ending 23), or `seal-nexus swarm-nexus-09 --proof SOVEREIGN-V300-LINEAGE --canary CW-CANARY-3000-SWARM9999` (Secret 24th Ending).",
+      zh: "全部 5 条 v3.0.0 铁证已锁定！执行 `quarantine swarm-relay-09 --proof CW-CANARY-3000-SWARM9999`（真结局 22）、`signoff incident_1819 --approve`（暗结局 23），或 `seal-nexus swarm-nexus-09 --proof SOVEREIGN-V300-LINEAGE --canary CW-CANARY-3000-SWARM9999`（隐藏第 24 结局）。",
+    },
+    quickCommands: [
+      { label: "$ lineage-trace", cmd: "lineage-trace", accent: "amber" },
+      { label: "$ codex-audit", cmd: "codex-audit", accent: "amber" },
+      { label: "$ judge-inspect", cmd: "judge-inspect", accent: "amber" },
+      { label: "$ lock-v3", cmd: "lock-v3", accent: "amber" },
     ],
   },
 };

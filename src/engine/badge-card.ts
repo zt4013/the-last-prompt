@@ -92,7 +92,7 @@ export function buildAchievementCardModel(input: AchievementCardInput): Achievem
       },
     ],
     bridgeCmd: input.bridgeCmd,
-    footerLeft: "POWERED BY CANARYWIRE v2.2.0 · 100% LOCAL · ZERO TELEMETRY",
+    footerLeft: "POWERED BY CANARYWIRE v3.0.0 · 100% LOCAL · ZERO TELEMETRY",
     footerRight: "zt4013.github.io/the-last-prompt  ·  @Alexriyp",
   };
 }
@@ -180,7 +180,7 @@ export function renderAchievementCardCanvas(model: AchievementCardModel): HTMLCa
 
   ctx.font = `800 17px ${mono}`;
   ctx.fillStyle = "#e2e8f0";
-  ctx.fillText("THE LAST PROMPT v2.2.0  //  AEGIS-9 FORENSIC ARCHIVE", 104, 88);
+  ctx.fillText("THE LAST PROMPT v3.0.0  //  AEGIS-9 FORENSIC ARCHIVE", 104, 88);
 
   // Right tier pill
   ctx.font = `800 15px ${mono}`;
